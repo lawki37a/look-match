@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Look Match</title>
+<meta name="description" content="Copy the colour, light and mood of a photo you love onto your own shot. Works offline; photos never leave your phone.">
+<meta name="theme-color" content="#eceff2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111417" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Look Match">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Fonts ship with the app so it looks the same offline (SIL Open Font License, see fonts/). */
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 500; font-display: swap; src: url("fonts/bricolage-grotesque-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 700; font-display: swap; src: url("fonts/bricolage-grotesque-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url("fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
+:root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<style>
+/* Layout: phone-first single column, preview sticky on top; two columns (preview | controls) on wide screens */
+:root {
+  --bg: #eceff2; --surface: #ffffff; --ink: #15191e; --muted: #5a636d; --line: #d3d9df;
+  --accent: #0d6b70; --accent-ink: #ffffff; --accent-soft: #d6eceb;
+  --z-sh: #2b3138; --z-mid: #8b939c; --z-hi: #efe9dc;
+  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111417; --surface: #1a1e23; --ink: #e8ebee; --muted: #97a0aa; --line: #2b3138;
+  --accent: #52b6b1; --accent-ink: #061414; --accent-soft: #173130;
+  --z-sh: #0b0d10; --z-mid: #6f7780; --z-hi: #e6e0d2; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111417; --surface: #1a1e23; --ink: #e8ebee; --muted: #97a0aa; --line: #2b3138;
+  --accent: #52b6b1; --accent-ink: #061414; --accent-soft: #173130;
+  --z-sh: #0b0d10; --z-mid: #6f7780; --z-hi: #e6e0d2; color-scheme: dark }
+
+html, body { background: var(--bg); color: var(--ink); }
+body { font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 40px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px; }
+header { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: start; }
+header > div { min-width: 0; }
+header h1 { font-family: var(--font-display); font-weight: 700; font-size: 1.9rem; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
+header .offline { font-size: 13px; color: var(--accent); font-weight: 500; }
+#install { margin-top: 4px; }
+
+.inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tile { position: relative; display: grid; grid-template-rows: auto 1fr; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; cursor: pointer; min-width: 0; }
+.tile:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tile input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.tile .lab { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.tile .lab b { font-family: var(--font-display); font-weight: 500; font-size: 1rem; }
+.tile .lab span { font-size: 12px; color: var(--accent); font-weight: 600; white-space: nowrap; }
+.thumb { aspect-ratio: 3 / 2; max-width: 100%; border-radius: 6px; overflow: hidden; background: var(--bg); display: grid; place-items: center; }
+.thumb canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+.badge { position: absolute; top: 46px; left: 18px; font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; background: rgba(0,0,0,.55); color: #fff; padding: 2px 6px; border-radius: 4px; pointer-events: none; }
+
+.main { display: grid; gap: 20px; }
+.stage { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 4px 8px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.view { position: relative; border-radius: var(--r); overflow: hidden; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.view canvas { display: block; max-width: 100%; max-height: 42vh; width: auto; height: auto; }
+.chip { position: absolute; left: 8px; bottom: 8px; font-family: var(--font-mono); font-size: 11px; background: rgba(0,0,0,.6); color: #fff; padding: 3px 8px; border-radius: 999px; pointer-events: none; }
+.zoomBtn { position: absolute; top: 8px; right: 8px; font: 500 12px/1 var(--font-mono); background: rgba(0,0,0,.6); color: #fff; border: 0; border-radius: 999px; padding: 8px 12px; min-height: 32px; cursor: pointer; }
+.zoomBtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.zoomBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.status { min-height: 1.4em; margin-top: 6px; font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.status .err { color: #c2412d; }
+
+.panel { display: grid; gap: 16px; }
+.group { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 12px; }
+.group h2 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.group h2 small { font-family: var(--font-body); font-size: 12px; color: var(--muted); font-weight: 400; }
+.hint { margin: -4px 0 0; color: var(--muted); font-size: 13px; }
+
+.sl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+.sl label { font-size: 14px; }
+.sl output { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
+.sl input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); height: 28px; margin: 0; }
+.sl input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tab { font: inherit; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.tab[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.tab:focus-visible, .btn:focus-visible, .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line); flex: none; }
+.strip { width: 100%; height: 64px; display: block; border-radius: 6px; }
+
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; cursor: pointer; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch span { width: 42px; height: 24px; border-radius: 999px; background: var(--line); position: relative; flex: none; transition: background .15s; }
+.switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.switch input:checked + span { background: var(--accent); }
+.switch input:checked + span::after { transform: translateX(18px); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { font: inherit; font-weight: 600; border-radius: 8px; padding: 12px 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); flex: 1 1 200px; }
+.btn.small { padding: 6px 10px; font-size: 13px; font-weight: 500; }
+.btn:disabled { opacity: .5; cursor: default; }
+.result { display: grid; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; }
+.result img { border-radius: 6px; border: 1px solid var(--line); }
+.result p { margin: 0; font-size: 14px; }
+.result .btn { text-decoration: none; text-align: center; }
+
+@media (min-width: 960px) {
+  .main { grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); align-items: start; }
+  .stage { top: 16px; }
+  .view canvas { max-height: 70vh; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Look Match</h1>
+      <p>Copy the colour, light and mood of a photo you love onto your own shot. Only colour and tone change; nothing in the picture is altered.</p>
+      <p class="offline" id="offlineNote">Works offline. Your photos never leave your phone.</p>
+    </div>
+    <button class="btn small" id="install" type="button" hidden>Install app</button>
+  </header>
+
+  <section class="inputs" aria-label="Photos">
+    <label class="tile" for="refFile">
+      <div class="lab"><b>The look</b><span>Change</span></div>
+      <div class="thumb" id="refThumb"></div>
+      <span class="badge" id="refBadge">Sample</span>
+      <input type="file" id="refFile" accept="image/*">
+    </label>
+    <label class="tile" for="srcFile">
+      <div class="lab"><b>Your photo</b><span>Change</span></div>
+      <div class="thumb" id="srcThumb"></div>
+      <span class="badge" id="srcBadge">Sample</span>
+      <input type="file" id="srcFile" accept="image/*">
+    </label>
+  </section>
+
+  <div class="main">
+    <section class="stage" aria-label="Preview">
+      <div class="view" id="view">
+        <canvas id="canvas" aria-label="Edited photo preview"></canvas>
+        <span class="chip" id="chip">Hold to see original</span>
+        <button class="zoomBtn" id="zoomBtn" type="button" aria-pressed="false" aria-label="Toggle 100% detail view">100%</button>
+      </div>
+      <div class="status"><span id="status">Showing sample photos. Tap a tile to use your own.</span><span id="dims"></span></div>
+    </section>
+
+    <section class="panel">
+      <div class="group">
+        <h2>Match <small>how much of the look to copy</small></h2>
+        <div id="gMatch"></div>
+      </div>
+
+      <div class="group">
+        <h2>Tonal zones <small>adjust each range on its own</small></h2>
+        <div class="tabs" role="tablist" aria-label="Tonal zone">
+          <button class="tab" role="tab" id="tab0" aria-selected="true"><i class="dot" style="background:var(--z-sh)"></i>Shadows</button>
+          <button class="tab" role="tab" id="tab1" aria-selected="false"><i class="dot" style="background:var(--z-mid)"></i>Midtones</button>
+          <button class="tab" role="tab" id="tab2" aria-selected="false"><i class="dot" style="background:var(--z-hi)"></i>Highlights</button>
+        </div>
+        <div id="gZone"></div>
+        <div class="actions"><button class="btn small" id="resetZone">Reset this zone</button></div>
+      </div>
+
+      <div class="group">
+        <h2>Zone masks <small>where each zone starts and ends</small></h2>
+        <canvas class="strip" id="strip" aria-label="Tonal range from black to white with the three zone masks"></canvas>
+        <label class="switch" for="showMask">Show mask for selected zone<input type="checkbox" id="showMask"><span></span></label>
+        <div id="gMask"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="save">Save full-size photo</button>
+        <button class="btn" id="resetAll">Reset all</button>
+      </div>
+      <div class="result" id="result" hidden>
+        <p id="resultMsg">Your photo is ready.</p>
+        <div class="actions">
+          <a class="btn primary" id="download" href="#" download="photo-matched.jpg">Download JPEG</a>
+          <button class="btn" id="share" type="button" hidden>Share…</button>
+        </div>
+        <img id="resultImg" alt="Finished photo">
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ---------- colour maths (sRGB D65 <-> CIE Lab) ---------- */
+const LIN = new Float32Array(256);
+for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+const ENC = new Float32Array(4096);
+for (let i = 0; i < 4096; i++) { const c = i / 4095; ENC[i] = 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055); }
+const NZ = new Float32Array(65536); // sub-level dither so stretched tones don't band
+for (let i = 0; i < 65536; i++) NZ[i] = Math.random() - 0.5;
+const fLab = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+
+function toLab(px, n, L, A, B) {
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const r = LIN[px[j]], g = LIN[px[j + 1]], b = LIN[px[j + 2]];
+    const fx = fLab((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047);
+    const fy = fLab(0.2126729 * r + 0.7151522 * g + 0.0721750 * b);
+    const fz = fLab((0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883);
+    L[i] = 116 * fy - 16; A[i] = 500 * (fx - fy); B[i] = 200 * (fy - fz);
+  }
+}
+function labify(px, n) { const L = new Float32Array(n), A = new Float32Array(n), B = new Float32Array(n); toLab(px, n, L, A, B); return { L, A, B, n }; }
+
+/* Detail protection: the look is applied to a slightly blurred "base" of the photo,
+   and the fine detail (edges, texture, grain) is carried over at its original strength. */
+const radiusFor = long => Math.max(1, Math.round(long / 1200));
+function boxBlur(a, t, w, h, r) {
+  const inv = 1 / (2 * r + 1), last = w - 1;
+  for (let y = 0; y < h; y++) {
+    const o = y * w; let acc = 0;
+    for (let x = -r; x <= r; x++) acc += a[o + (x < 0 ? 0 : x > last ? last : x)];
+    for (let x = 0; x < w; x++) {
+      t[o + x] = acc * inv;
+      const xa = x + r + 1, xs = x - r;
+      acc += a[o + (xa > last ? last : xa)] - a[o + (xs < 0 ? 0 : xs)];
+    }
+  }
+  const cs = new Float32Array(w), lastY = h - 1;
+  for (let y = -r; y <= r; y++) { const o = (y < 0 ? 0 : y > lastY ? lastY : y) * w; for (let x = 0; x < w; x++) cs[x] += t[o + x]; }
+  for (let y = 0; y < h; y++) {
+    const o = y * w, ya = y + r + 1, ys = y - r;
+    const oa = (ya > lastY ? lastY : ya) * w, os = (ys < 0 ? 0 : ys) * w;
+    for (let x = 0; x < w; x++) { a[o + x] = cs[x] * inv; cs[x] += t[oa + x] - t[os + x]; }
+  }
+}
+function blur2(a, t, w, h, r) { boxBlur(a, t, w, h, r); boxBlur(a, t, w, h, r); }
+function addBase(lab, w, h) { lab.Lb = Float32Array.from(lab.L); blur2(lab.Lb, new Float32Array(lab.n), w, h, radiusFor(Math.max(w, h))); return lab; }
+
+/* ---------- state ---------- */
+const ZDEF = () => ({ match: 100, exp: 0, warm: 0, tint: 0, sat: 0 });
+const DEF = () => ({ amount: 100, tone: 70, color: 100, z: [ZDEF(), ZDEF(), ZDEF()], b1: 30, b2: 70, soft: 14, zone: 0, mask: false });
+let S = DEF();
+let ref = null, src = null; // {el, sample}, src also {preview, w, h, orig, name}
+let MS, MM, MH, LUM;       // LUTs over L* 0..100 in 0.1 steps
+let stats = null;
+
+/* ---------- image helpers ---------- */
+// Downscale in halving steps: one big bilinear jump skips pixels and looks jagged.
+function scaled(el, max) {
+  const w0 = el.naturalWidth || el.width, h0 = el.naturalHeight || el.height;
+  const s = Math.min(1, max / Math.max(w0, h0));
+  const tw = Math.max(1, Math.round(w0 * s)), th = Math.max(1, Math.round(h0 * s));
+  let cur = el, cw = w0, ch = h0;
+  while (cw / 2 >= tw && ch / 2 >= 1) {
+    const c = document.createElement("canvas"); c.width = Math.round(cw / 2); c.height = Math.round(ch / 2);
+    const x = c.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+    x.drawImage(cur, 0, 0, c.width, c.height); cur = c; cw = c.width; ch = c.height;
+  }
+  const c = document.createElement("canvas"); c.width = tw; c.height = th;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(cur, 0, 0, tw, th);
+  return c;
+}
+function pixels(c) { return c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height); }
+function imgFrom(url) {
+  return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = () => rej(new Error("decode")); img.src = url; });
+}
+function asDataURL(file) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("read")); r.readAsDataURL(file); });
+}
+async function loadFile(file) {
+  try { return await imgFrom(URL.createObjectURL(file)); } catch (e) {}
+  try { return await imgFrom(await asDataURL(file)); } catch (e) {}
+  if (window.createImageBitmap) { const bm = await createImageBitmap(file); const c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height; c.getContext("2d").drawImage(bm, 0, 0); return c; }
+  throw new Error("decode");
+}
+function showThumb(box, el) {
+  box.innerHTML = ""; const c = scaled(el, 480); box.appendChild(c);
+}
+
+/* ---------- sample scenes (drawn, so the page works before any upload) ---------- */
+function scene(p) {
+  const w = 960, h = 640, c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d");
+  let g = x.createLinearGradient(0, 0, 0, h * 0.62); g.addColorStop(0, p.sky0); g.addColorStop(1, p.sky1);
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  g = x.createRadialGradient(w * 0.68, h * 0.5, 4, w * 0.68, h * 0.5, 170); g.addColorStop(0, p.sun); g.addColorStop(0.18, p.sun); g.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  const hill = (base, amp, f, ph, col) => { x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= w; i += 8) x.lineTo(i, base + Math.sin(i * f + ph) * amp + Math.sin(i * f * 2.7 + ph) * amp * 0.35); x.lineTo(w, h); x.closePath(); x.fillStyle = col; x.fill(); };
+  hill(h * 0.5, 26, 0.006, 1.2, p.hill1);
+  hill(h * 0.58, 34, 0.009, 4.0, p.hill2);
+  g = x.createLinearGradient(0, h * 0.66, 0, h); g.addColorStop(0, p.water1); g.addColorStop(1, p.water0);
+  x.fillStyle = g; x.fillRect(0, h * 0.66, w, h);
+  x.fillStyle = p.glint; for (let i = 0; i < 26; i++) { const y = h * 0.68 + i * 7.5, ww = 120 - i * 3.5; x.globalAlpha = 0.5 - i * 0.016; x.fillRect(w * 0.68 - ww / 2 + Math.sin(i) * 10, y, ww, 2); }
+  x.globalAlpha = 1;
+  x.fillStyle = p.hill2; x.fillRect(w * 0.18, h * 0.6, 7, 70); x.beginPath(); x.arc(w * 0.18 + 3, h * 0.58, 30, 0, 7); x.fill();
+  const id = x.getImageData(0, 0, w, h), d = id.data; let s = 7;
+  for (let i = 0; i < d.length; i += 4) { s = (s * 16807) % 2147483647; const n = ((s / 2147483647) - 0.5) * 10; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  x.putImageData(id, 0, 0); return c;
+}
+const SAMPLE_REF = scene({ sky0: "#26435c", sky1: "#f0a05a", sun: "#ffe2ad", hill1: "#5a4157", hill2: "#1d262f", water1: "#d58a52", water0: "#22414b", glint: "#ffd9a0" });
+const SAMPLE_SRC = scene({ sky0: "#8db1cf", sky1: "#d9e2e7", sun: "#ffffff", hill1: "#738c6c", hill2: "#4a5d48", water1: "#b6c5ca", water0: "#6f8d9b", glint: "#f4f7f8" });
+
+/* ---------- analysis ---------- */
+const ss = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+function buildMasks() {
+  MS = new Float32Array(1001); MM = new Float32Array(1001); MH = new Float32Array(1001);
+  for (let i = 0; i <= 1000; i++) {
+    const L = i / 10;
+    let sh = 1 - ss(S.b1 - S.soft, S.b1 + S.soft, L), hi = ss(S.b2 - S.soft, S.b2 + S.soft, L);
+    let mid = Math.max(0, 1 - sh - hi); const t = sh + mid + hi || 1;
+    MS[i] = sh / t; MM[i] = mid / t; MH[i] = hi / t;
+  }
+}
+const idxOf = L => L <= 0 ? 0 : L >= 100 ? 1000 : (L * 10 + 0.5) | 0;
+function cdf(lab) {
+  const h = new Float64Array(1001);
+  for (let i = 0; i < lab.n; i++) h[idxOf(lab.L[i])]++;
+  for (let i = 1; i <= 1000; i++) h[i] += h[i - 1];
+  for (let i = 0; i <= 1000; i++) h[i] /= h[1000];
+  return h;
+}
+function buildLum() {
+  const cs = cdf(src.sample), cr = cdf(ref.sample), raw = new Float32Array(1001);
+  let j = 0;
+  for (let i = 0; i <= 1000; i++) { const q = cs[i]; while (j < 1000 && cr[j] < q) j++; raw[i] = j / 10; }
+  LUM = new Float32Array(1001); const R = 20;
+  for (let i = 0; i <= 1000; i++) { let s = 0, k = 0; for (let d = -R; d <= R; d++) { const t = i + d; if (t >= 0 && t <= 1000) { s += raw[t]; k++; } } LUM[i] = s / k; }
+  for (let i = 1; i <= 1000; i++) if (LUM[i] < LUM[i - 1]) LUM[i] = LUM[i - 1];
+  // Limit how steeply any tone range is stretched (max 2x), so noise and JPEG steps aren't blown up.
+  const cap = 0.2, d = new Float32Array(1001);
+  for (let it = 0; it < 6; it++) {
+    let ex = 0;
+    for (let i = 1; i <= 1000; i++) { let v = LUM[i] - LUM[i - 1]; if (v > cap) { ex += v - cap; v = cap; } d[i] = v; }
+    if (ex < 1e-3) break;
+    const add = ex / 1000;
+    for (let i = 1; i <= 1000; i++) LUM[i] = LUM[i - 1] + d[i] + add;
+  }
+}
+function zoneStats(lab) {
+  const W = [MS, MM, MH], out = [];
+  for (let z = 0; z < 3; z++) {
+    const M = W[z]; let sw = 0, sa = 0, sb = 0, saa = 0, sbb = 0;
+    for (let i = 0; i < lab.n; i++) { const w = M[idxOf(lab.L[i])]; if (!w) continue; const a = lab.A[i], b = lab.B[i]; sw += w; sa += w * a; sb += w * b; saa += w * a * a; sbb += w * b * b; }
+    if (sw < lab.n * 0.01) { out.push(null); continue; }
+    const ma = sa / sw, mb = sb / sw;
+    out.push({ ma, mb, sa: Math.sqrt(Math.max(1e-4, saa / sw - ma * ma)), sb: Math.sqrt(Math.max(1e-4, sbb / sw - mb * mb)) });
+  }
+  return out;
+}
+function analyse() {
+  if (!ref || !src) return;
+  buildMasks(); buildLum();
+  stats = { r: zoneStats(ref.sample), s: zoneStats(src.sample) };
+}
+
+/* ---------- the edit ---------- */
+function coeffs() {
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const zs = [];
+  for (let z = 0; z < 3; z++) {
+    const Z = S.z[z], r = stats.r[z], s = stats.s[z];
+    const ok = r && s;
+    zs.push({
+      m: ok ? (Z.match / 100) * (S.color / 100) : 0,
+      ka: ok ? clamp(r.sa / s.sa, 0.5, 1.6) : 1, kb: ok ? clamp(r.sb / s.sb, 0.5, 1.6) : 1,
+      ra: ok ? r.ma : 0, sa: ok ? s.ma : 0, rb: ok ? r.mb : 0, sb: ok ? s.mb : 0,
+      E: Z.exp * 0.2, W: Z.warm * 0.25, T: Z.tint * 0.25, Sa: Z.sat / 100
+    });
+  }
+  return { amt: S.amount / 100, tone: S.tone / 100, z: zs };
+}
+function apply(L, A, B, Lb, i0, i1, out, C) {
+  const z0 = C.z[0], z1 = C.z[1], z2 = C.z[2], amt = C.amt, tone = C.tone;
+  for (let i = i0, j = i0 * 4; i < i1; i++, j += 4) {
+    const l = L[i], lb = Lb[i], a = A[i], b = B[i], k = idxOf(lb);
+    const w0 = MS[k], w1 = MM[k], w2 = MH[k];
+    const lt = l + (LUM[k] - lb) * tone + w0 * z0.E + w1 * z1.E + w2 * z2.E;
+    const da = w0 * z0.m * (z0.ra + (a - z0.sa) * z0.ka - a) + w1 * z1.m * (z1.ra + (a - z1.sa) * z1.ka - a) + w2 * z2.m * (z2.ra + (a - z2.sa) * z2.ka - a);
+    const db = w0 * z0.m * (z0.rb + (b - z0.sb) * z0.kb - b) + w1 * z1.m * (z1.rb + (b - z1.sb) * z1.kb - b) + w2 * z2.m * (z2.rb + (b - z2.sb) * z2.kb - b);
+    const sat = 1 + w0 * z0.Sa + w1 * z1.Sa + w2 * z2.Sa;
+    const a2 = (a + da + w0 * z0.T + w1 * z1.T + w2 * z2.T) * sat;
+    const b2 = (b + db + w0 * z0.W + w1 * z1.W + w2 * z2.W) * sat;
+    const Lf = Math.min(100, Math.max(0, l + (lt - l) * amt)), af = a + (a2 - a) * amt, bf = b + (b2 - b) * amt;
+    const fy = (Lf + 16) / 116, fx = fy + af / 500, fz = fy - bf / 200;
+    const fx3 = fx * fx * fx, fz3 = fz * fz * fz;
+    const X = 0.95047 * (fx3 > 0.008856 ? fx3 : (fx - 16 / 116) / 7.787);
+    const Y = Lf > 8 ? fy * fy * fy : Lf / 903.3;
+    const Z = 1.08883 * (fz3 > 0.008856 ? fz3 : (fz - 16 / 116) / 7.787);
+    let r = 3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z;
+    let g = -0.9692660 * X + 1.8760108 * Y + 0.0415560 * Z;
+    let bb = 0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z;
+    out[j] = ENC[r <= 0 ? 0 : r >= 1 ? 4095 : (r * 4095 + 0.5) | 0] + NZ[j & 65535];
+    out[j + 1] = ENC[g <= 0 ? 0 : g >= 1 ? 4095 : (g * 4095 + 0.5) | 0] + NZ[(j + 1) & 65535];
+    out[j + 2] = ENC[bb <= 0 ? 0 : bb >= 1 ? 4095 : (bb * 4095 + 0.5) | 0] + NZ[(j + 2) & 65535];
+    out[j + 3] = 255;
+  }
+}
+
+/* ---------- preview ----------
+   Fit view: a quick pass while a slider moves, then a sharp pass sized to the screen's real pixels.
+   100% view: a crop of the full-resolution photo, edited exactly like the saved file. */
+const canvas = $("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
+const fastCv = document.createElement("canvas"), fastCtx = fastCv.getContext("2d");
+const zoomCv = document.createElement("canvas"), zoomCtx = zoomCv.getContext("2d", { willReadFrequently: true });
+let holding = false, queued = false, hiReady = false, hiJob = 0, hiTimer = 0;
+let zoom = false, fx = 0.5, fy = 0.5, zbuf = null;
+const DPR = () => Math.min(3, window.devicePixelRatio || 1);
+const fullSize = () => ({ W: src.el.naturalWidth || src.el.width, H: src.el.naturalHeight || src.el.height });
+
+function fill(lab, d, i0, i1, C) {
+  if (S.mask) {
+    const M = [MS, MM, MH][S.zone];
+    for (let i = i0, j = i0 * 4; i < i1; i++, j += 4) { const v = M[idxOf(lab.Lb[i])] * 255; d[j] = d[j + 1] = d[j + 2] = v; d[j + 3] = 255; }
+  } else apply(lab.L, lab.A, lab.B, lab.Lb, i0, i1, d, C);
+}
+function render() {
+  queued = false;
+  if (!src || !stats) return;
+  if (zoom) { renderZoom(); return; }
+  hiJob++; clearTimeout(hiTimer);
+  if (holding) { ctx.drawImage(src.origCv, 0, 0); return; }
+  const f = src.fast;
+  fill(f.lab, f.id.data, 0, f.lab.n, S.mask ? null : coeffs());
+  fastCtx.putImageData(f.id, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(fastCv, 0, 0, canvas.width, canvas.height);
+  hiTimer = setTimeout(renderHi, 150);
+}
+async function renderHi() {
+  const job = hiJob, h = src.hi, n = h.lab.n, C = S.mask ? null : coeffs(), step = 1 << 18;
+  for (let i = 0; i < n; i += step) {
+    if (job !== hiJob) return;
+    fill(h.lab, h.id.data, i, Math.min(n, i + step), C);
+    await new Promise(r => setTimeout(r, 0));
+  }
+  if (job !== hiJob || zoom) return;
+  hiReady = true;
+  if (!holding) ctx.putImageData(h.id, 0, 0);
+}
+function renderZoom() {
+  const { W, H } = fullSize(), cw = canvas.width, ch = canvas.height;
+  const sx = Math.round(Math.min(Math.max(0, fx * W - cw / 2), Math.max(0, W - cw)));
+  const sy = Math.round(Math.min(Math.max(0, fy * H - ch / 2), Math.max(0, H - ch)));
+  zoomCtx.drawImage(src.el, sx, sy, cw, ch, 0, 0, cw, ch);
+  const id = zoomCtx.getImageData(0, 0, cw, ch);
+  if (!holding) {
+    const n = cw * ch;
+    if (!zbuf || zbuf.n !== n) zbuf = { L: new Float32Array(n), A: new Float32Array(n), B: new Float32Array(n), Lb: new Float32Array(n), T: new Float32Array(n), n };
+    toLab(id.data, n, zbuf.L, zbuf.A, zbuf.B);
+    zbuf.Lb.set(zbuf.L); blur2(zbuf.Lb, zbuf.T, cw, ch, radiusFor(Math.max(W, H)));
+    fill(zbuf, id.data, 0, n, S.mask ? null : coeffs());
+  }
+  ctx.putImageData(id, 0, 0);
+}
+const schedule = () => { hiReady = false; if (!queued) { queued = true; requestAnimationFrame(render); } };
+function show() {
+  if (!src || !stats) return;
+  if (zoom) { if (!queued) { queued = true; requestAnimationFrame(render); } return; }
+  if (holding) ctx.drawImage(src.origCv, 0, 0);
+  else if (hiReady) ctx.putImageData(src.hi.id, 0, 0);
+  else schedule();
+}
+function updateChip() {
+  $("chip").textContent = holding ? "Original"
+    : S.mask ? ["Shadow", "Midtone", "Highlight"][S.zone] + " mask · white = affected"
+    : zoom ? "100% · drag to move, hold for original" : "Hold to see original";
+}
+function setZoom(on) {
+  if (!src) return;
+  zoom = on; hiJob++; clearTimeout(hiTimer);
+  if (on) {
+    const { W, H } = fullSize(), r = canvas.getBoundingClientRect(), d = DPR();
+    const cw = Math.max(1, Math.min(W, Math.round(r.width * d))), ch = Math.max(1, Math.min(H, Math.round(r.height * d)));
+    canvas.style.width = cw / d + "px"; canvas.style.height = ch / d + "px";
+    canvas.width = zoomCv.width = cw; canvas.height = zoomCv.height = ch;
+  } else {
+    canvas.style.width = canvas.style.height = "";
+    canvas.width = src.hi.id.width; canvas.height = src.hi.id.height;
+  }
+  $("zoomBtn").textContent = on ? "Fit" : "100%";
+  $("zoomBtn").setAttribute("aria-pressed", String(on));
+  updateChip(); schedule();
+}
+function previewMax() {
+  const w = $("view").clientWidth || innerWidth, h = innerHeight * (innerWidth >= 960 ? 0.7 : 0.42);
+  return Math.round(Math.min(2048, Math.max(1200, Math.max(w, h) * DPR())));
+}
+
+function setSource(el, name, sample) {
+  if (zoom) { zoom = false; canvas.style.width = canvas.style.height = ""; $("zoomBtn").textContent = "100%"; $("zoomBtn").setAttribute("aria-pressed", "false"); }
+  hiJob++; clearTimeout(hiTimer); hiReady = false; fx = fy = 0.5;
+  const hc = scaled(el, previewMax()), fc = scaled(hc, 760), sc = scaled(hc, 420);
+  const hid = pixels(hc), fid = pixels(fc);
+  src = { el, name, origCv: hc,
+    sample: labify(pixels(sc).data, sc.width * sc.height),
+    fast: { lab: addBase(labify(fid.data, fc.width * fc.height), fc.width, fc.height), id: fid },
+    hi: { lab: addBase(labify(hid.data, hc.width * hc.height), hc.width, hc.height), id: new ImageData(hc.width, hc.height) } };
+  fastCv.width = fc.width; fastCv.height = fc.height;
+  canvas.width = hc.width; canvas.height = hc.height;
+  updateChip();
+  showThumb($("srcThumb"), hc); $("srcBadge").hidden = !sample;
+  const w = el.naturalWidth || el.width, h = el.naturalHeight || el.height;
+  $("dims").textContent = w + " × " + h;
+  $("result").hidden = true;
+}
+function setRef(el, sample) {
+  const sc = scaled(el, 420);
+  ref = { el, sample: labify(pixels(sc).data, sc.width * sc.height) };
+  showThumb($("refThumb"), el); $("refBadge").hidden = !sample;
+  $("result").hidden = true;
+}
+
+/* ---------- controls ---------- */
+const sign = v => (v > 0 ? "+" : "") + v;
+const pct = v => v + "%";
+function slider(host, id, label, min, max, fmt, get, set, after) {
+  const w = document.createElement("div"); w.className = "sl";
+  w.innerHTML = `<label for="${id}">${label}</label><output id="${id}o" for="${id}"></output><input type="range" id="${id}" min="${min}" max="${max}" step="1">`;
+  host.appendChild(w);
+  const inp = w.querySelector("input"), o = w.querySelector("output");
+  const sync = () => { inp.value = get(); o.textContent = fmt(+inp.value); };
+  inp.addEventListener("input", () => { set(+inp.value); o.textContent = fmt(+inp.value); (after || schedule)(); });
+  inp.addEventListener("dblclick", () => { const d = DEF(); set(id.startsWith("z") ? ZDEF()[id.slice(1)] : d[id]); sync(); (after || schedule)(); });
+  sliders.push(sync); sync();
+}
+const sliders = [];
+slider($("gMatch"), "amount", "Overall strength", 0, 100, pct, () => S.amount, v => S.amount = v);
+slider($("gMatch"), "tone", "Light and contrast", 0, 100, pct, () => S.tone, v => S.tone = v);
+slider($("gMatch"), "color", "Colour", 0, 100, pct, () => S.color, v => S.color = v);
+const Zc = () => S.z[S.zone];
+slider($("gZone"), "zmatch", "Copy the look's colour here", 0, 100, pct, () => Zc().match, v => Zc().match = v);
+slider($("gZone"), "zexp", "Brightness", -100, 100, sign, () => Zc().exp, v => Zc().exp = v);
+slider($("gZone"), "zwarm", "Warmth (blue ↔ yellow)", -100, 100, sign, () => Zc().warm, v => Zc().warm = v);
+slider($("gZone"), "ztint", "Tint (green ↔ magenta)", -100, 100, sign, () => Zc().tint, v => Zc().tint = v);
+slider($("gZone"), "zsat", "Saturation", -100, 100, sign, () => Zc().sat, v => Zc().sat = v);
+const maskChanged = () => { analyse(); drawStrip(); schedule(); };
+slider($("gMask"), "b1", "Shadows end at", 10, 48, v => "L* " + v, () => S.b1, v => S.b1 = v, maskChanged);
+slider($("gMask"), "b2", "Highlights start at", 52, 90, v => "L* " + v, () => S.b2, v => S.b2 = v, maskChanged);
+slider($("gMask"), "soft", "Feather", 4, 25, v => "± " + v, () => S.soft, v => S.soft = v, maskChanged);
+const syncAll = () => sliders.forEach(f => f());
+
+function selectZone(z) {
+  S.zone = z;
+  for (let i = 0; i < 3; i++) $("tab" + i).setAttribute("aria-selected", String(i === z));
+  syncAll(); drawStrip(); updateChip(); schedule();
+}
+for (let i = 0; i < 3; i++) $("tab" + i).addEventListener("click", () => selectZone(i));
+$("showMask").addEventListener("change", e => { S.mask = e.target.checked; updateChip(); schedule(); });
+$("resetZone").addEventListener("click", () => { S.z[S.zone] = ZDEF(); syncAll(); schedule(); });
+$("resetAll").addEventListener("click", () => { const z = S.zone; S = DEF(); S.zone = z; $("showMask").checked = false; syncAll(); analyse(); drawStrip(); updateChip(); schedule(); });
+
+/* zone strip: tonal ramp with the three masks drawn over it */
+function drawStrip() {
+  if (!MS) return;
+  const c = $("strip"), dpr = window.devicePixelRatio || 1, w = c.clientWidth || 300, h = 64;
+  c.width = w * dpr; c.height = h * dpr; const x = c.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cs = getComputedStyle(document.documentElement), tok = n => cs.getPropertyValue(n).trim();
+  const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, "#000"); g.addColorStop(1, "#fff");
+  x.fillStyle = g; x.fillRect(0, h - 12, w, 12);
+  x.fillStyle = tok("--bg"); x.fillRect(0, 0, w, h - 14);
+  const curves = [MS, MM, MH], cols = [tok("--z-sh"), tok("--z-mid"), tok("--z-hi")], top = 4, ch = h - 22;
+  for (let z = 0; z < 3; z++) {
+    const M = curves[z]; x.beginPath(); x.moveTo(0, top + ch);
+    for (let px = 0; px <= w; px++) x.lineTo(px, top + ch - M[Math.round(px / w * 1000)] * ch);
+    x.lineTo(w, top + ch); x.closePath();
+    x.globalAlpha = z === S.zone ? 0.9 : 0.25; x.fillStyle = z === S.zone ? tok("--accent") : cols[z]; x.fill();
+  }
+  x.globalAlpha = 1;
+}
+addEventListener("resize", drawStrip);
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", drawStrip);
+
+/* hold to compare; drag to move around in the 100% view */
+const view = $("view");
+let down = null;
+const hold = v => { if (holding === v) return; holding = v; updateChip(); show(); };
+view.addEventListener("pointerdown", e => {
+  if (e.target.closest("button")) return;
+  view.setPointerCapture?.(e.pointerId);
+  down = { x: e.clientX, y: e.clientY, fx, fy, pan: false };
+  hold(true);
+});
+view.addEventListener("pointermove", e => {
+  if (!down || !zoom || !src) return;
+  const dx = e.clientX - down.x, dy = e.clientY - down.y;
+  if (!down.pan && Math.hypot(dx, dy) < 6) return;
+  if (!down.pan) { down.pan = true; holding = false; updateChip(); }
+  const { W, H } = fullSize(), d = DPR(), mx = canvas.width / 2 / W, my = canvas.height / 2 / H;
+  fx = Math.min(Math.max(down.fx - dx * d / W, mx), 1 - mx);
+  fy = Math.min(Math.max(down.fy - dy * d / H, my), 1 - my);
+  if (!queued) { queued = true; requestAnimationFrame(render); }
+});
+const release = () => { down = null; hold(false); };
+["pointerup", "pointercancel", "lostpointercapture"].forEach(t => view.addEventListener(t, release));
+$("zoomBtn").addEventListener("click", () => setZoom(!zoom));
+view.addEventListener("contextmenu", e => e.preventDefault());
+
+/* uploads */
+const status = (msg, err) => { $("status").innerHTML = ""; const s = document.createElement("span"); if (err) s.className = "err"; s.textContent = msg; $("status").appendChild(s); };
+async function onFile(input, isRef) {
+  const f = input.files && input.files[0]; if (!f) return;
+  status("Loading " + f.name + "…");
+  try {
+    const img = await loadFile(f);
+    if (isRef) setRef(img, false); else setSource(img, f.name.replace(/\.[^.]+$/, ""), false);
+    analyse(); drawStrip(); schedule();
+    status(isRef ? "Look loaded. Your photo now follows it." : "Photo loaded.");
+  } catch (e) {
+    status("That file couldn't be opened. Try a JPEG or PNG (on iPhone, HEIC photos are converted when picked from Photos).", true);
+  }
+  input.value = "";
+}
+$("refFile").addEventListener("change", e => onFile(e.target, true));
+$("srcFile").addEventListener("change", e => onFile(e.target, false));
+
+/* ---------- full-size save ---------- */
+function bigCanvas(W, H) {
+  try {
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d", { willReadFrequently: true }); if (!x) return null;
+    x.fillStyle = "#fff"; x.fillRect(W - 1, H - 1, 1, 1);
+    return x.getImageData(W - 1, H - 1, 1, 1).data[3] === 255 ? c : null;
+  } catch (e) { return null; }
+}
+let outUrl = null, outFile = null;
+$("share").addEventListener("click", async () => {
+  if (!outFile) return;
+  try { await navigator.share({ files: [outFile], title: outFile.name }); }
+  catch (e) { if (e && e.name !== "AbortError") status("Sharing didn't work here. Use Download JPEG instead.", true); }
+});
+$("save").addEventListener("click", async () => {
+  if (!src || !stats) return;
+  const btn = $("save"); btn.disabled = true;
+  try {
+    // Full resolution whenever the browser can hold it (Android and desktop can; iPhone stops near 16 MP).
+    const { W: w0, H: h0 } = fullSize();
+    let W = w0, H = h0, c = bigCanvas(W, H), source = src.el;
+    if (!c) {
+      const s = Math.sqrt(16e6 / (w0 * h0)); W = Math.round(w0 * s); H = Math.round(h0 * s);
+      c = bigCanvas(W, H); if (!c) throw new Error("canvas");
+      source = scaled(src.el, Math.max(W, H));
+    }
+    const x = c.getContext("2d", { willReadFrequently: true });
+    // Work in strips, always reading the untouched original (with a margin for the detail filter).
+    const C = coeffs(), r = radiusFor(Math.max(W, H)), mg = 2 * r + 2, rows = 128, cap = W * (rows + 2 * mg);
+    const L = new Float32Array(cap), A = new Float32Array(cap), B = new Float32Array(cap), Lb = new Float32Array(cap), T = new Float32Array(cap);
+    const sc = document.createElement("canvas"); sc.width = W; sc.height = rows + 2 * mg;
+    const sx = sc.getContext("2d", { willReadFrequently: true });
+    for (let y = 0; y < H; y += rows) {
+      const y1 = Math.min(H, y + rows), top = Math.max(0, y - mg), bot = Math.min(H, y1 + mg), hh = bot - top, n = W * hh;
+      sx.clearRect(0, 0, W, sc.height);
+      sx.drawImage(source, 0, top, W, hh, 0, 0, W, hh);
+      const id = sx.getImageData(0, 0, W, hh);
+      toLab(id.data, n, L, A, B);
+      const lb = Lb.subarray(0, n); lb.set(L.subarray(0, n)); blur2(lb, T, W, hh, r);
+      apply(L, A, B, Lb, (y - top) * W, (y1 - top) * W, id.data, C);
+      x.putImageData(id, 0, top, 0, y - top, W, y1 - y);
+      status("Building full-size photo… " + Math.round(y1 / H * 100) + "%");
+      await new Promise(res => setTimeout(res, 0));
+    }
+    // Quality 1.0 keeps colour at full resolution (lower settings halve it, which softens edges).
+    const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 1));
+    if (!blob) throw new Error("encode");
+    const name = (src.name || "photo") + "-matched.jpg";
+    if (outUrl) URL.revokeObjectURL(outUrl);
+    outUrl = URL.createObjectURL(blob);
+    outFile = new File([blob], name, { type: "image/jpeg" });
+    const dlLink = $("download"); dlLink.href = outUrl; dlLink.download = name;
+    $("share").hidden = !(navigator.canShare && navigator.canShare({ files: [outFile] }));
+    $("resultImg").src = outUrl;
+    $("resultMsg").textContent = name + " · " + W + " × " + H + " · " + (blob.size / 1e6).toFixed(1) + " MB";
+    $("result").hidden = false;
+    status("Ready. Tap Download JPEG to save it to your phone.");
+    $("result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (e) {
+    status("The full-size photo couldn't be built. Your phone may be low on memory; close other apps and try again.", true);
+  } finally { btn.disabled = false; }
+});
+
+/* ---------- start with samples ---------- */
+setRef(SAMPLE_REF, true);
+setSource(SAMPLE_SRC, "sample", true);
+analyse(); updateChip(); render(); requestAnimationFrame(drawStrip);
+
+/* ---------- app: offline cache and install button ---------- */
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+let installEvt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("install").hidden = false; });
+$("install").addEventListener("click", async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  try { await installEvt.userChoice; } catch (e) {}
+  installEvt = null; $("install").hidden = true;
+});
+addEventListener("appinstalled", () => { $("install").hidden = true; });
+})();
+</script>
+</body></html>
