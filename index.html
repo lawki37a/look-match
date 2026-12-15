@@ -33,7 +33,7 @@ img { max-width: 100%; }
 :root {
   --bg: #eceff2; --surface: #ffffff; --ink: #15191e; --muted: #5a636d; --line: #d3d9df;
   --accent: #0d6b70; --accent-ink: #ffffff; --accent-soft: #d6eceb;
-  --z-sh: #2b3138; --z-mid: #8b939c; --z-hi: #efe9dc;
+  --z-sh: #2b3138; --z-mid: #8b939c; --z-hi: #efe9dc; --danger: #c2412d;
   --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -42,11 +42,11 @@ img { max-width: 100%; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #111417; --surface: #1a1e23; --ink: #e8ebee; --muted: #97a0aa; --line: #2b3138;
   --accent: #52b6b1; --accent-ink: #061414; --accent-soft: #173130;
-  --z-sh: #0b0d10; --z-mid: #6f7780; --z-hi: #e6e0d2; color-scheme: dark } }
+  --z-sh: #0b0d10; --z-mid: #6f7780; --z-hi: #e6e0d2; --danger: #f08a76; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #111417; --surface: #1a1e23; --ink: #e8ebee; --muted: #97a0aa; --line: #2b3138;
   --accent: #52b6b1; --accent-ink: #061414; --accent-soft: #173130;
-  --z-sh: #0b0d10; --z-mid: #6f7780; --z-hi: #e6e0d2; color-scheme: dark }
+  --z-sh: #0b0d10; --z-mid: #6f7780; --z-hi: #e6e0d2; --danger: #f08a76; color-scheme: dark }
 
 html, body { background: var(--bg); color: var(--ink); }
 body { font-family: var(--font-body); font-size: 15px; line-height: 1.5;
@@ -57,7 +57,24 @@ header > div { min-width: 0; }
 header h1 { font-family: var(--font-display); font-weight: 700; font-size: 1.9rem; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
 header p { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
 header .offline { font-size: 13px; color: var(--accent); font-weight: 500; }
-#install { margin-top: 4px; }
+.hbtns { display: grid; gap: 6px; margin-top: 4px; justify-items: end; }
+#update { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.foot { margin: 0; font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
+
+.group > * { min-width: 0; }
+.lookRow { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.look { flex: none; width: 84px; display: grid; gap: 4px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.look img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 2px solid var(--line); display: block; }
+.look span { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.look[aria-pressed="true"] img { border-color: var(--accent); }
+.look[aria-pressed="true"] span { color: var(--accent); font-weight: 600; }
+.look:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.managing .look img { opacity: .5; border-color: var(--danger); }
+.managing .look span { color: var(--danger); font-weight: 600; }
+.lookForm { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.lookForm label { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.lookForm input { font: inherit; min-width: 0; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.lookForm input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tile { position: relative; display: grid; grid-template-rows: auto 1fr; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; cursor: pointer; min-width: 0; }
@@ -80,7 +97,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .zoomBtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 .zoomBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .status { min-height: 1.4em; margin-top: 6px; font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
-.status .err { color: #c2412d; }
+.status .err { color: var(--danger); }
 
 .panel { display: grid; gap: 16px; }
 .group { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 12px; }
@@ -135,7 +152,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <p>Copy the colour, light and mood of a photo you love onto your own shot. Only colour and tone change; nothing in the picture is altered.</p>
       <p class="offline" id="offlineNote">Works offline. Your photos never leave your phone.</p>
     </div>
-    <button class="btn small" id="install" type="button" hidden>Install app</button>
+    <div class="hbtns">
+      <button class="btn small" id="install" type="button" hidden>Install app</button>
+      <button class="btn small" id="update" type="button" hidden>Update ready · Reload</button>
+    </div>
   </header>
 
   <section class="inputs" aria-label="Photos">
@@ -151,6 +171,22 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <span class="badge" id="srcBadge">Sample</span>
       <input type="file" id="srcFile" accept="image/*">
     </label>
+  </section>
+
+  <section class="group" id="looks" aria-label="My looks">
+    <h2>My looks <small id="looksCount">saved on this phone</small></h2>
+    <div class="lookRow" id="lookRow" hidden></div>
+    <p class="hint" id="looksEmpty">No looks saved yet. Load a photo as The look, tune the sliders, then save it here. After that you can reuse it on any photo with one tap, without the original picture.</p>
+    <div class="actions">
+      <button class="btn small" id="saveLook" type="button">Save current look</button>
+      <button class="btn small" id="manageLooks" type="button" aria-pressed="false" hidden>Remove…</button>
+    </div>
+    <form class="lookForm" id="lookForm" hidden>
+      <label for="lookName">Name this look</label>
+      <input type="text" id="lookName" maxlength="24" autocomplete="off" enterkeyhint="done">
+      <button class="btn small" type="submit">Save</button>
+      <button class="btn small" type="button" id="lookCancel">Cancel</button>
+    </form>
   </section>
 
   <div class="main">
@@ -201,6 +237,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       </div>
     </section>
   </div>
+  <p class="foot">Look Match 1.1</p>
 </div>
 
 <script>
@@ -255,7 +292,7 @@ function addBase(lab, w, h) { lab.Lb = Float32Array.from(lab.L); blur2(lab.Lb, n
 
 /* ---------- state ---------- */
 const ZDEF = () => ({ match: 100, exp: 0, warm: 0, tint: 0, sat: 0 });
-const DEF = () => ({ amount: 100, tone: 70, color: 100, z: [ZDEF(), ZDEF(), ZDEF()], b1: 30, b2: 70, soft: 14, zone: 0, mask: false });
+const DEF = () => ({ amount: 100, tone: 70, color: 100, skin: 0, z: [ZDEF(), ZDEF(), ZDEF()], b1: 30, b2: 70, soft: 14, zone: 0, mask: false });
 let S = DEF();
 let ref = null, src = null; // {el, sample}, src also {preview, w, h, orig, name}
 let MS, MM, MH, LUM;       // LUTs over L* 0..100 in 0.1 steps
@@ -378,23 +415,40 @@ function coeffs() {
   for (let z = 0; z < 3; z++) {
     const Z = S.z[z], r = stats.r[z], s = stats.s[z];
     const ok = r && s;
+    // How far colour may be muted: normally to half, but a black-and-white or very muted look
+    // (almost no colour spread) is allowed to take the colour out completely.
+    const lo = ok ? clamp(Math.max(r.sa, r.sb) / 8, 0, 0.5) : 0.5;
     zs.push({
       m: ok ? (Z.match / 100) * (S.color / 100) : 0,
-      ka: ok ? clamp(r.sa / s.sa, 0.5, 1.6) : 1, kb: ok ? clamp(r.sb / s.sb, 0.5, 1.6) : 1,
+      ka: ok ? clamp(r.sa / s.sa, lo, 1.6) : 1, kb: ok ? clamp(r.sb / s.sb, lo, 1.6) : 1,
       ra: ok ? r.ma : 0, sa: ok ? s.ma : 0, rb: ok ? r.mb : 0, sb: ok ? s.mb : 0,
       E: Z.exp * 0.2, W: Z.warm * 0.25, T: Z.tint * 0.25, Sa: Z.sat / 100
     });
   }
-  return { amt: S.amount / 100, tone: S.tone / 100, z: zs };
+  return { amt: S.amount / 100, tone: S.tone / 100, skin: S.skin / 100, z: zs };
 }
 function apply(L, A, B, Lb, i0, i1, out, C) {
-  const z0 = C.z[0], z1 = C.z[1], z2 = C.z[2], amt = C.amt, tone = C.tone;
+  const z0 = C.z[0], z1 = C.z[1], z2 = C.z[2], amt = C.amt, tone = C.tone, skin = C.skin;
   for (let i = i0, j = i0 * 4; i < i1; i++, j += 4) {
     const l = L[i], lb = Lb[i], a = A[i], b = B[i], k = idxOf(lb);
     const w0 = MS[k], w1 = MM[k], w2 = MH[k];
     const lt = l + (LUM[k] - lb) * tone + w0 * z0.E + w1 * z1.E + w2 * z2.E;
-    const da = w0 * z0.m * (z0.ra + (a - z0.sa) * z0.ka - a) + w1 * z1.m * (z1.ra + (a - z1.sa) * z1.ka - a) + w2 * z2.m * (z2.ra + (a - z2.sa) * z2.ka - a);
-    const db = w0 * z0.m * (z0.rb + (b - z0.sb) * z0.kb - b) + w1 * z1.m * (z1.rb + (b - z1.sb) * z1.kb - b) + w2 * z2.m * (z2.rb + (b - z2.sb) * z2.kb - b);
+    let da = w0 * z0.m * (z0.ra + (a - z0.sa) * z0.ka - a) + w1 * z1.m * (z1.ra + (a - z1.sa) * z1.ka - a) + w2 * z2.m * (z2.ra + (a - z2.sa) * z2.ka - a);
+    let db = w0 * z0.m * (z0.rb + (b - z0.sb) * z0.kb - b) + w1 * z1.m * (z1.rb + (b - z1.sb) * z1.kb - b) + w2 * z2.m * (z2.rb + (b - z2.sb) * z2.kb - b);
+    if (skin > 0) {
+      // Skin protection: pixels in the skin hue range (around 48° in Lab, moderate colourfulness)
+      // take less of the look's colour shift. Light and contrast still follow the look.
+      const ch = Math.sqrt(a * a + b * b);
+      if (ch > 6 && ch < 60) {
+        const c = (a * 0.669 + b * 0.743) / ch;
+        if (c > 0.866) {
+          let th = c >= 0.951 ? 1 : (c - 0.866) / 0.085; th = th * th * (3 - 2 * th);
+          const tc = ch < 14 ? (ch - 6) / 8 : ch > 45 ? (60 - ch) / 15 : 1;
+          const p = 1 - skin * th * tc;
+          da *= p; db *= p;
+        }
+      }
+    }
     const sat = 1 + w0 * z0.Sa + w1 * z1.Sa + w2 * z2.Sa;
     const a2 = (a + da + w0 * z0.T + w1 * z1.T + w2 * z2.T) * sat;
     const b2 = (b + db + w0 * z0.W + w1 * z1.W + w2 * z2.W) * sat;
@@ -521,10 +575,11 @@ function setSource(el, name, sample) {
   $("dims").textContent = w + " × " + h;
   $("result").hidden = true;
 }
-function setRef(el, sample) {
+function setRef(el, label) {
   const sc = scaled(el, 420);
-  ref = { el, sample: labify(pixels(sc).data, sc.width * sc.height) };
-  showThumb($("refThumb"), el); $("refBadge").hidden = !sample;
+  ref = { el, isSample: label === "Sample", sample: labify(pixels(sc).data, sc.width * sc.height) };
+  showThumb($("refThumb"), el);
+  $("refBadge").textContent = label || ""; $("refBadge").hidden = !label;
   $("result").hidden = true;
 }
 
@@ -545,6 +600,7 @@ const sliders = [];
 slider($("gMatch"), "amount", "Overall strength", 0, 100, pct, () => S.amount, v => S.amount = v);
 slider($("gMatch"), "tone", "Light and contrast", 0, 100, pct, () => S.tone, v => S.tone = v);
 slider($("gMatch"), "color", "Colour", 0, 100, pct, () => S.color, v => S.color = v);
+slider($("gMatch"), "skin", "Protect skin tones", 0, 100, pct, () => S.skin, v => S.skin = v);
 const Zc = () => S.z[S.zone];
 slider($("gZone"), "zmatch", "Copy the look's colour here", 0, 100, pct, () => Zc().match, v => Zc().match = v);
 slider($("gZone"), "zexp", "Brightness", -100, 100, sign, () => Zc().exp, v => Zc().exp = v);
@@ -620,7 +676,7 @@ async function onFile(input, isRef) {
   status("Loading " + f.name + "…");
   try {
     const img = await loadFile(f);
-    if (isRef) setRef(img, false); else setSource(img, f.name.replace(/\.[^.]+$/, ""), false);
+    if (isRef) { setRef(img, ""); activeLook = null; drawLooks(); } else setSource(img, f.name.replace(/\.[^.]+$/, ""), false);
     analyse(); drawStrip(); schedule();
     status(isRef ? "Look loaded. Your photo now follows it." : "Photo loaded.");
   } catch (e) {
@@ -630,6 +686,80 @@ async function onFile(input, isRef) {
 }
 $("refFile").addEventListener("change", e => onFile(e.target, true));
 $("srcFile").addEventListener("change", e => onFile(e.target, false));
+
+/* ---------- my looks: a reference (small copy) plus the slider settings, kept on this phone ---------- */
+const LOOKS_KEY = "lookmatch.looks.v1", MAX_LOOKS = 60;
+let looks = [], activeLook = null, managing = false;
+try { const v = JSON.parse(localStorage.getItem(LOOKS_KEY) || "[]"); if (Array.isArray(v)) looks = v.filter(l => l && l.id && l.thumb && l.s); } catch (e) {}
+function storeLooks() {
+  try { localStorage.setItem(LOOKS_KEY, JSON.stringify(looks)); return true; } catch (e) { return false; }
+}
+function drawLooks() {
+  const row = $("lookRow"); row.innerHTML = "";
+  row.classList.toggle("managing", managing);
+  for (const lk of looks) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "look";
+    b.setAttribute("aria-pressed", String(!managing && lk.id === activeLook));
+    const img = document.createElement("img"); img.src = lk.thumb; img.alt = ""; img.width = 84; img.height = 84;
+    const sp = document.createElement("span"); sp.textContent = managing ? "Remove" : lk.name;
+    b.setAttribute("aria-label", (managing ? "Remove look " : "Use look ") + lk.name);
+    b.append(img, sp);
+    b.addEventListener("click", () => managing ? removeLook(lk.id) : useLook(lk));
+    row.appendChild(b);
+  }
+  row.hidden = !looks.length; $("looksEmpty").hidden = !!looks.length;
+  $("manageLooks").hidden = !looks.length;
+  $("manageLooks").textContent = managing ? "Done" : "Remove…";
+  $("manageLooks").setAttribute("aria-pressed", String(managing));
+  $("looksCount").textContent = looks.length ? looks.length + " saved on this phone" : "saved on this phone";
+}
+function lookSettings() {
+  return { amount: S.amount, tone: S.tone, color: S.color, skin: S.skin, b1: S.b1, b2: S.b2, soft: S.soft, z: S.z.map(z => ({ ...z })) };
+}
+async function useLook(lk) {
+  try {
+    const img = await imgFrom(lk.thumb);
+    setRef(img, lk.name); activeLook = lk.id;
+    const d = DEF(), s = lk.s || {};
+    S = { ...d, ...s, z: [0, 1, 2].map(i => ({ ...ZDEF(), ...((s.z || [])[i] || {}) })), zone: S.zone, mask: false };
+    $("showMask").checked = false;
+    syncAll(); analyse(); drawStrip(); updateChip(); schedule(); drawLooks();
+    status("Look “" + lk.name + "” applied with its saved settings.");
+  } catch (e) { status("That look couldn't be opened.", true); }
+}
+function removeLook(id) {
+  looks = looks.filter(l => l.id !== id);
+  if (activeLook === id) activeLook = null;
+  if (!looks.length) managing = false;
+  storeLooks(); drawLooks();
+}
+$("saveLook").addEventListener("click", () => {
+  if (!ref || ref.isSample) { status("Load your own photo as The look first, then save it.", true); return; }
+  if (looks.length >= MAX_LOOKS) { status("You have " + MAX_LOOKS + " looks saved. Remove one to save another.", true); return; }
+  const cur = looks.find(l => l.id === activeLook);
+  $("lookName").value = cur ? cur.name : "Look " + (looks.length + 1);
+  $("lookForm").hidden = false; $("lookName").focus(); $("lookName").select();
+});
+$("lookCancel").addEventListener("click", () => { $("lookForm").hidden = true; });
+$("lookForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("lookName").value.trim().slice(0, 24) || "Look " + (looks.length + 1);
+  const thumb = scaled(ref.el, 420).toDataURL("image/jpeg", 0.9);
+  const same = looks.find(l => l.id === activeLook && l.name === name);   // same look, same name: update it
+  const lk = same || { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+  lk.name = name; lk.thumb = thumb; lk.s = lookSettings();
+  if (!same) looks.unshift(lk);
+  if (!storeLooks()) {
+    if (!same) looks.shift();
+    status("This phone's storage for the app is full. Remove a look and try again.", true); return;
+  }
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (err) {}
+  activeLook = lk.id; $("refBadge").textContent = name; $("refBadge").hidden = false;
+  $("lookForm").hidden = true; managing = false; drawLooks();
+  status(same ? "Look “" + name + "” updated." : "Look “" + name + "” saved.");
+});
+$("manageLooks").addEventListener("click", () => { managing = !managing; drawLooks(); });
+drawLooks();
 
 /* ---------- full-size save ---------- */
 function bigCanvas(W, H) {
@@ -696,14 +826,18 @@ $("save").addEventListener("click", async () => {
 });
 
 /* ---------- start with samples ---------- */
-setRef(SAMPLE_REF, true);
+setRef(SAMPLE_REF, "Sample");
 setSource(SAMPLE_SRC, "sample", true);
 analyse(); updateChip(); render(); requestAnimationFrame(drawStrip);
 
 /* ---------- app: offline cache and install button ---------- */
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  // If the app was already running from the phone's stored copy and a newer one arrives, offer a reload.
+  const hadApp = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadApp) $("update").hidden = false; });
   addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
+$("update").addEventListener("click", () => location.reload());
 let installEvt = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("install").hidden = false; });
 $("install").addEventListener("click", async () => {

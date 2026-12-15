@@ -1,7 +1,7 @@
 // Look Match offline cache.
 // Everything the app needs is stored on the phone on first visit, so it opens with no internet.
 // Change CACHE whenever files change; the app picks up the new version on its next launch.
-const CACHE = "look-match-v1";
+const CACHE = "look-match-v2";
 const ASSETS = [
   "./",
   "index.html",
@@ -21,7 +21,7 @@ const ASSETS = [
 ];
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", event => {
