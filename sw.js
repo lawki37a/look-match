@@ -1,7 +1,7 @@
 // Look Match offline cache.
 // Everything the app needs is stored on the phone on first visit, so it opens with no internet.
 // Change CACHE whenever files change; the app picks up the new version on its next launch.
-const CACHE = "look-match-v2";
+const CACHE = "look-match-v3";
 const ASSETS = [
   "./",
   "index.html",
