@@ -135,6 +135,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .result p { margin: 0; font-size: 14px; }
 .result .btn { text-decoration: none; text-align: center; }
 
+.camHint { margin: -12px 0 0; font-size: 13px; color: var(--muted); }
+.linkBtn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; font-weight: 600; }
 .camBtn { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .thumb .none { font-size: 13px; color: var(--muted); }
 .look.plain .ph { width: 84px; height: 84px; border-radius: 8px; border: 2px dashed var(--line); display: grid; place-items: center; font-size: 12px; color: var(--muted); box-sizing: border-box; }
@@ -209,7 +211,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     </label>
   </section>
 
-  <button class="btn primary camBtn" id="camOpen" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>Take a photo with a look</button>
+  <button class="btn primary camBtn" id="camOpen" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>Take a photo</button>
+  <p class="camHint">Opens your phone's own camera. The photo comes back with the look or recipe you picked in My looks, ready to edit. <button class="linkBtn" id="camLive" type="button">Try live look preview</button></p>
 
   <section class="group" id="looks" aria-label="My looks">
     <h2>My looks <small id="looksCount">saved on this phone</small></h2>
@@ -302,7 +305,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       </div>
     </section>
   </div>
-  <p class="foot">Look Match 1.2</p>
+  <p class="foot">Look Match 1.2.1</p>
 </div>
 
 <div class="cam" id="cam" hidden role="dialog" aria-modal="true" aria-label="Camera">
@@ -1105,7 +1108,7 @@ async function camStart() {
   $("camChip").textContent = "Starting camera…"; $("camChip").hidden = false;
   try {
     cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false,
-      video: { facingMode: { ideal: cam.facing }, width: { ideal: 4096 }, height: { ideal: 3072 } } });
+      video: { facingMode: { ideal: cam.facing }, width: { ideal: 1280 }, height: { ideal: 960 }, frameRate: { ideal: 30 } } });
   } catch (e) { cam.stream = null; }
   if (!cam.stream) {   // no live camera here: fall back to the phone's own camera app
     closeCam(); $("camFile").click(); return;
@@ -1125,7 +1128,8 @@ function camLoop() {
   cam.raf = requestAnimationFrame(camLoop);
   const vw = camVid.videoWidth, vh = camVid.videoHeight;
   if (!vw || !vh || camVid.readyState < 2) return;
-  const k = Math.min(1, 540 / Math.max(vw, vh)), w = Math.round(vw * k), h = Math.round(vh * k), n = w * h;
+  if (cam.busy) return;
+  const k = Math.min(1, 360 / Math.max(vw, vh)), w = Math.round(vw * k), h = Math.round(vh * k), n = w * h;
   if (camCv.width !== w || camCv.height !== h) { camCv.width = w; camCv.height = h; }
   camCtx.drawImage(camVid, 0, 0, w, h);
   const id = camCtx.getImageData(0, 0, w, h);
@@ -1133,12 +1137,13 @@ function camLoop() {
   const b = cam.buf;
   toLab(id.data, n, b.L, b.A, b.B);
   const now = performance.now();
-  if (now - cam.lastStats > 400) {   // the scene changes slowly; re-measure it a few times a second
+  if (now - cam.lastStats > 1000) {   // the scene changes slowly; re-measure it a few times a second
     analyse({ L: b.L, A: b.A, B: b.B, n }); cam.lastStats = now;
   }
   b.Lb.set(b.L); blur2(b.Lb, b.T, w, h, radiusFor(Math.max(w, h)));
-  b.Ls.set(b.L); blur2(b.Ls, b.T, w, h, wideFor(Math.max(w, h)));
-  apply(b.L, b.A, b.B, b.Lb, b.Ls, 0, n, id.data, coeffs(), whole(id));
+  const C = coeffs();
+  if (C.e) { b.Ls.set(b.L); blur2(b.Ls, b.T, w, h, wideFor(Math.max(w, h))); }
+  apply(b.L, b.A, b.B, b.Lb, b.Ls, 0, n, id.data, C, whole(id));
   camCtx.putImageData(id, 0, 0);
 }
 function openCam() {
@@ -1159,12 +1164,15 @@ function useShot(img) {
   status("Photo taken" + (lk ? " with “" + lk.name + "”" : ref ? " with the current look" : "") + ". Keep editing, then tap Save full-size photo to keep it.");
   $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
-$("camOpen").addEventListener("click", openCam);
+// Main button: the phone's own camera app (fast, full quality); the look is applied to the shot afterwards.
+$("camOpen").addEventListener("click", () => $("camFile").click());
+$("camLive").addEventListener("click", openCam);
 $("camClose").addEventListener("click", closeCam);
 $("camFlip").addEventListener("click", () => { cam.facing = cam.facing === "user" ? "environment" : "user"; camStart(); });
 $("camShot").addEventListener("click", async () => {
   if (!cam.stream || cam.busy) return;
   cam.busy = true; $("camShot").disabled = true;
+  $("camChip").textContent = "Saving photo…"; $("camChip").hidden = false;
   try {
     let img = null;
     const track = cam.stream.getVideoTracks()[0];
