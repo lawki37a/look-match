@@ -135,6 +135,42 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .result p { margin: 0; font-size: 14px; }
 .result .btn { text-decoration: none; text-align: center; }
 
+.camBtn { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.thumb .none { font-size: 13px; color: var(--muted); }
+.look.plain .ph { width: 84px; height: 84px; border-radius: 8px; border: 2px dashed var(--line); display: grid; place-items: center; font-size: 12px; color: var(--muted); box-sizing: border-box; }
+.look.plain[aria-pressed="true"] .ph { border-color: var(--accent); color: var(--accent); }
+.managing .look.plain { display: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.chips button[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.cropBox { position: absolute; box-shadow: 0 0 0 9999px rgba(0,0,0,.55); border: 2px solid #fff; touch-action: none; cursor: move; box-sizing: border-box; }
+.cropBox .grid { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent calc(33.33% - .5px), rgba(255,255,255,.45) calc(33.33% - .5px) calc(33.33% + .5px), transparent calc(33.33% + .5px) calc(66.66% - .5px), rgba(255,255,255,.45) calc(66.66% - .5px) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+              linear-gradient(180deg, transparent calc(33.33% - .5px), rgba(255,255,255,.45) calc(33.33% - .5px) calc(33.33% + .5px), transparent calc(33.33% + .5px) calc(66.66% - .5px), rgba(255,255,255,.45) calc(66.66% - .5px) calc(66.66% + .5px), transparent calc(66.66% + .5px)); }
+.cropBox b { position: absolute; width: 28px; height: 28px; border: 0 solid #fff; }
+.cropBox b[data-h="nw"] { left: -4px; top: -4px; border-width: 4px 0 0 4px; cursor: nwse-resize; }
+.cropBox b[data-h="ne"] { right: -4px; top: -4px; border-width: 4px 4px 0 0; cursor: nesw-resize; }
+.cropBox b[data-h="sw"] { left: -4px; bottom: -4px; border-width: 0 0 4px 4px; cursor: nesw-resize; }
+.cropBox b[data-h="se"] { right: -4px; bottom: -4px; border-width: 0 4px 4px 0; cursor: nwse-resize; }
+
+.cam { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; display: grid; grid-template-rows: 1fr auto auto;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.camView { position: relative; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+.camView video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.camView canvas { max-width: 100%; max-height: 100%; display: block; }
+.camLooks { display: flex; gap: 10px; overflow-x: auto; padding: 10px 12px 4px; }
+.camLooks button { flex: none; display: grid; gap: 4px; width: 64px; padding: 0; border: 0; background: none; color: #ddd; font: inherit; font-size: 11px; cursor: pointer; text-align: center; }
+.camLooks img, .camLooks .ph { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 2px solid #444; box-sizing: border-box; display: grid; place-items: center; }
+.camLooks span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.camLooks button[aria-checked="true"] img, .camLooks button[aria-checked="true"] .ph { border-color: #52b6b1; }
+.camLooks button[aria-checked="true"] span { color: #52b6b1; font-weight: 600; }
+.camBar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 12px 16px 18px; }
+.camSide { justify-self: center; font: 500 15px var(--font-body); color: #fff; background: none; border: 0; padding: 12px; cursor: pointer; }
+.shutter { width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: #fff; box-shadow: inset 0 0 0 4px #000; cursor: pointer; }
+.shutter:active { transform: scale(.94); }
+.shutter:disabled { opacity: .5; }
+.cam :focus-visible { outline: 2px solid #52b6b1; outline-offset: 2px; }
+
 @media (min-width: 960px) {
   .main { grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); align-items: start; }
   .stage { top: 16px; }
@@ -149,7 +185,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   <header>
     <div>
       <h1>Look Match</h1>
-      <p>Copy the colour, light and mood of a photo you love onto your own shot. Only colour and tone change; nothing in the picture is altered.</p>
+      <p>Copy the colour, light and mood of a photo you love onto your own shot, then finish it with tune, detail, crop and rotate. Or shoot straight through one of your looks with the camera.</p>
       <p class="offline" id="offlineNote">Works offline. Your photos never leave your phone.</p>
     </div>
     <div class="hbtns">
@@ -173,10 +209,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     </label>
   </section>
 
+  <button class="btn primary camBtn" id="camOpen" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>Take a photo with a look</button>
+
   <section class="group" id="looks" aria-label="My looks">
     <h2>My looks <small id="looksCount">saved on this phone</small></h2>
-    <div class="lookRow" id="lookRow" hidden></div>
-    <p class="hint" id="looksEmpty">No looks saved yet. Load a photo as The look, tune the sliders, then save it here. After that you can reuse it on any photo with one tap, without the original picture.</p>
+    <div class="lookRow" id="lookRow"></div>
+    <p class="hint" id="looksEmpty">No looks saved yet. Load a photo as The look, tune the sliders, then save it here. A saved look keeps every slider, including Tune image and Details, so it works as a recipe: reuse it on any photo or in the camera with one tap.</p>
     <div class="actions">
       <button class="btn small" id="saveLook" type="button">Save current look</button>
       <button class="btn small" id="manageLooks" type="button" aria-pressed="false" hidden>Remove…</button>
@@ -195,6 +233,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
         <canvas id="canvas" aria-label="Edited photo preview"></canvas>
         <span class="chip" id="chip">Hold to see original</span>
         <button class="zoomBtn" id="zoomBtn" type="button" aria-pressed="false" aria-label="Toggle 100% detail view">100%</button>
+        <div class="cropBox" id="cropBox" hidden>
+          <i class="grid"></i>
+          <b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b>
+        </div>
       </div>
       <div class="status"><span id="status">Showing sample photos. Tap a tile to use your own.</span><span id="dims"></span></div>
     </section>
@@ -203,6 +245,29 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <div class="group">
         <h2>Match <small>how much of the look to copy</small></h2>
         <div id="gMatch"></div>
+      </div>
+
+      <div class="group">
+        <h2>Tune image <small>light and colour</small></h2>
+        <div id="gTune"></div>
+      </div>
+
+      <div class="group">
+        <h2>Details <small>texture and edges</small></h2>
+        <div id="gDetail"></div>
+      </div>
+
+      <div class="group" id="geoGroup">
+        <h2>Crop and rotate <small id="geoNote">drag the frame on the photo</small></h2>
+        <div class="chips" id="aspects" role="radiogroup" aria-label="Crop shape"></div>
+        <div class="actions">
+          <button class="btn small" id="cropToggle" type="button" aria-pressed="false">Crop</button>
+          <button class="btn small" id="rotL" type="button" aria-label="Rotate left">↺ Rotate</button>
+          <button class="btn small" id="rotR" type="button" aria-label="Rotate right">↻ Rotate</button>
+          <button class="btn small" id="flip" type="button" aria-pressed="false">⇋ Mirror</button>
+          <button class="btn small" id="geoReset" type="button">Reset</button>
+        </div>
+        <div id="gGeo"></div>
       </div>
 
       <div class="group">
@@ -237,7 +302,22 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       </div>
     </section>
   </div>
-  <p class="foot">Look Match 1.1</p>
+  <p class="foot">Look Match 1.2</p>
+</div>
+
+<div class="cam" id="cam" hidden role="dialog" aria-modal="true" aria-label="Camera">
+  <div class="camView">
+    <video id="camVideo" playsinline muted></video>
+    <canvas id="camCanvas" aria-label="Camera preview with the look applied"></canvas>
+    <span class="chip" id="camChip">Starting camera…</span>
+  </div>
+  <div class="camLooks" id="camLooks" role="radiogroup" aria-label="Look for the camera"></div>
+  <div class="camBar">
+    <button class="camSide" id="camClose" type="button">Close</button>
+    <button class="shutter" id="camShot" type="button" aria-label="Take photo"></button>
+    <button class="camSide" id="camFlip" type="button">Switch</button>
+  </div>
+  <input type="file" id="camFile" accept="image/*" capture="environment" hidden>
 </div>
 
 <script>
@@ -288,11 +368,22 @@ function boxBlur(a, t, w, h, r) {
   }
 }
 function blur2(a, t, w, h, r) { boxBlur(a, t, w, h, r); boxBlur(a, t, w, h, r); }
-function addBase(lab, w, h) { lab.Lb = Float32Array.from(lab.L); blur2(lab.Lb, new Float32Array(lab.n), w, h, radiusFor(Math.max(w, h))); return lab; }
+// A second, wider blur feeds Structure (mid-size detail) and the local Shadows / Highlights lift.
+const wideFor = long => Math.max(2, Math.round(long / 90));
+function addBase(lab, w, h) {
+  const T = new Float32Array(lab.n), long = Math.max(w, h);
+  lab.Lb = Float32Array.from(lab.L); blur2(lab.Lb, T, w, h, radiusFor(long));
+  lab.Ls = Float32Array.from(lab.L); blur2(lab.Ls, T, w, h, wideFor(long));
+  return lab;
+}
 
 /* ---------- state ---------- */
 const ZDEF = () => ({ match: 100, exp: 0, warm: 0, tint: 0, sat: 0 });
-const DEF = () => ({ amount: 100, tone: 70, color: 100, skin: 0, z: [ZDEF(), ZDEF(), ZDEF()], b1: 30, b2: 70, soft: 14, zone: 0, mask: false });
+const EDEF = () => ({ bright: 0, contrast: 0, sat: 0, amb: 0, shadows: 0, highs: 0, warm: 0, struct: 0, sharp: 0, vig: 0 });
+const DEF = () => ({ amount: 100, tone: 70, color: 100, skin: 0, z: [ZDEF(), ZDEF(), ZDEF()], b1: 30, b2: 70, soft: 14, zone: 0, mask: false, e: EDEF() });
+// Crop and rotate: quarter turns, mirror, straighten (tenths of a degree), crop box as fractions of the turned frame.
+const GDEF = () => ({ rot: 0, flip: false, ang: 0, x: 0, y: 0, w: 1, h: 1, aspect: "orig" });
+let GEO = GDEF(), cropping = false;
 let S = DEF();
 let ref = null, src = null; // {el, sample}, src also {preview, w, h, orig, name}
 let MS, MM, MH, LUM;       // LUTs over L* 0..100 in 0.1 steps
@@ -374,8 +465,8 @@ function cdf(lab) {
   for (let i = 0; i <= 1000; i++) h[i] /= h[1000];
   return h;
 }
-function buildLum() {
-  const cs = cdf(src.sample), cr = cdf(ref.sample), raw = new Float32Array(1001);
+function buildLum(sample) {
+  const cs = cdf(sample), cr = cdf(ref.sample), raw = new Float32Array(1001);
   let j = 0;
   for (let i = 0; i <= 1000; i++) { const q = cs[i]; while (j < 1000 && cr[j] < q) j++; raw[i] = j / 10; }
   LUM = new Float32Array(1001); const R = 20;
@@ -402,10 +493,17 @@ function zoneStats(lab) {
   }
   return out;
 }
-function analyse() {
-  if (!ref || !src) return;
-  buildMasks(); buildLum();
-  stats = { r: zoneStats(ref.sample), s: zoneStats(src.sample) };
+// sample: the photo being edited, or the camera frame while the camera is open.
+function analyse(sample) {
+  sample = sample || (src && src.sample);
+  if (!sample) return;
+  buildMasks();
+  if (!ref) {   // no look: light stays as shot, only the edit tools apply
+    LUM = new Float32Array(1001); for (let i = 0; i <= 1000; i++) LUM[i] = i / 10;
+    stats = { r: [null, null, null], s: [null, null, null] }; return;
+  }
+  buildLum(sample);
+  stats = { r: zoneStats(ref.sample), s: zoneStats(sample) };
 }
 
 /* ---------- the edit ---------- */
@@ -425,10 +523,37 @@ function coeffs() {
       E: Z.exp * 0.2, W: Z.warm * 0.25, T: Z.tint * 0.25, Sa: Z.sat / 100
     });
   }
-  return { amt: S.amount / 100, tone: S.tone / 100, skin: S.skin / 100, z: zs };
+  return { amt: S.amount / 100, tone: S.tone / 100, skin: S.skin / 100, z: zs, e: editCoeffs() };
 }
-function apply(L, A, B, Lb, i0, i1, out, C) {
-  const z0 = C.z[0], z1 = C.z[1], z2 = C.z[2], amt = C.amt, tone = C.tone, skin = C.skin;
+/* Edit tools (Tune image, Details, Vignette), applied after the look.
+   T: global tone curve for Brightness and Contrast. H: lift or pull-down keyed to the wide blur,
+   so Shadows, Highlights and Ambiance move whole areas and keep the local contrast inside them. */
+function editCoeffs() {
+  const E = S.e, on = Object.keys(E).some(k => E[k]);
+  if (!on) return null;
+  const br = E.bright / 100, ct = E.contrast / 100, sh = E.shadows / 100, hi = E.highs / 100, am = E.amb / 100;
+  const T = new Float32Array(1001), H = new Float32Array(1001), g = Math.pow(2, -br * 0.75);
+  for (let i = 0; i <= 1000; i++) {
+    const x = i / 1000;
+    let y = Math.pow(x, g);
+    const sc = y * y * (3 - 2 * y);
+    y += (ct > 0 ? 0.9 : 0.6) * ct * (sc - y);
+    T[i] = Math.min(100, Math.max(0, y * 100));
+    const L = i / 10, ws = 1 - ss(0, 55, L), wh = ss(45, 100, L);
+    H[i] = sh * 24 * ws + hi * 22 * wh + am * (14 * ws - 10 * wh);
+  }
+  return { T, H, st: E.struct / 100, shp: E.sharp / 100, sat: E.sat / 100, amb: am, warm: E.warm / 100, vig: E.vig / 100 };
+}
+// G places the buffer in the whole picture (for the vignette): row width w, offset x0/y0, picture size W x H.
+function apply(L, A, B, Lb, Ls, i0, i1, out, C, G) {
+  const z0 = C.z[0], z1 = C.z[1], z2 = C.z[2], amt = C.amt, tone = C.tone, skin = C.skin, e = C.e;
+  const vig = e && e.vig ? e.vig : 0;
+  let col = 0, row = 0, cx = 0, cy = 0, kx = 0, ky = 0;
+  if (vig) {
+    row = Math.floor(i0 / G.w); col = i0 - row * G.w;
+    cx = G.W / 2 - G.x0; cy = G.H / 2 - G.y0;
+    const rr = Math.hypot(G.W, G.H) / 2; kx = 1 / rr; ky = 1 / rr;
+  }
   for (let i = i0, j = i0 * 4; i < i1; i++, j += 4) {
     const l = L[i], lb = Lb[i], a = A[i], b = B[i], k = idxOf(lb);
     const w0 = MS[k], w1 = MM[k], w2 = MH[k];
@@ -452,7 +577,23 @@ function apply(L, A, B, Lb, i0, i1, out, C) {
     const sat = 1 + w0 * z0.Sa + w1 * z1.Sa + w2 * z2.Sa;
     const a2 = (a + da + w0 * z0.T + w1 * z1.T + w2 * z2.T) * sat;
     const b2 = (b + db + w0 * z0.W + w1 * z1.W + w2 * z2.W) * sat;
-    const Lf = Math.min(100, Math.max(0, l + (lt - l) * amt)), af = a + (a2 - a) * amt, bf = b + (b2 - b) * amt;
+    let Lf = Math.min(100, Math.max(0, l + (lt - l) * amt)), af = a + (a2 - a) * amt, bf = b + (b2 - b) * amt;
+    if (e) {
+      const ls = Ls[i], m = lb - ls;
+      let Le = Lf + e.shp * 1.8 * (l - lb) + e.st * 1.6 * m / (1 + Math.abs(m) / 18) + e.H[idxOf(ls)];
+      Le = Le <= 0 ? 0 : Le >= 100 ? 100 : Le;
+      const t = Le * 10, t0 = t | 0, T = e.T;
+      Le = t0 >= 1000 ? T[1000] : T[t0] + (T[t0 + 1] - T[t0]) * (t - t0);
+      if (vig) {
+        const dx = (col - cx) * kx, dy = (row - cy) * ky, r2 = dx * dx + dy * dy;
+        if (r2 > 0.12) { const v = ss(0.12, 1, r2); Le = vig > 0 ? Le * (1 - 0.6 * vig * v) : Le + (100 - Le) * (-0.45 * vig * v); }
+        if (++col === G.w) { col = 0; row++; }
+      }
+      Lf = Le;
+      const ch = Math.sqrt(af * af + bf * bf), soft = 1 - Math.min(ch, 90) / 100;
+      const f = Math.max(0, 1 + (e.sat > 0 ? e.sat * (0.35 + 0.75 * soft) : e.sat) + e.amb * 0.35 * soft);
+      af = af * f + e.warm * 2.5; bf = bf * f + e.warm * 14;
+    }
     const fy = (Lf + 16) / 116, fx = fy + af / 500, fz = fy - bf / 200;
     const fx3 = fx * fx * fx, fz3 = fz * fz * fz;
     const X = 0.95047 * (fx3 > 0.008856 ? fx3 : (fx - 16 / 116) / 7.787);
@@ -477,14 +618,43 @@ const zoomCv = document.createElement("canvas"), zoomCtx = zoomCv.getContext("2d
 let holding = false, queued = false, hiReady = false, hiJob = 0, hiTimer = 0;
 let zoom = false, fx = 0.5, fy = 0.5, zbuf = null;
 const DPR = () => Math.min(3, window.devicePixelRatio || 1);
-const fullSize = () => ({ W: src.el.naturalWidth || src.el.width, H: src.el.naturalHeight || src.el.height });
+/* ---------- geometry: quarter turns, mirror, straighten, crop ----------
+   All sizes are in pixels of the full-resolution photo. The straightened picture is enlarged just
+   enough to fill its frame, so no empty corners appear. */
+const elSize = el => ({ w: el.naturalWidth || el.width, h: el.naturalHeight || el.height });
+function frame() {
+  const { w, h } = elSize(src.el), odd = GEO.rot & 1;
+  return { w0: w, h0: h, w1: odd ? h : w, h1: odd ? w : h };
+}
+function cropRect(full) {
+  const F = frame(), g = full ? { x: 0, y: 0, w: 1, h: 1 } : GEO;
+  return { F, x: g.x * F.w1, y: g.y * F.h1, w: Math.max(1, Math.round(g.w * F.w1)), h: Math.max(1, Math.round(g.h * F.h1)) };
+}
+function coverScale(F, th) {
+  const c = Math.abs(Math.cos(th)), s = Math.abs(Math.sin(th));
+  return th ? Math.max(c + s * F.h1 / F.w1, c + s * F.w1 / F.h1) * 1.002 : 1;
+}
+// Draw img (the photo, or a smaller copy of it) into x so that output pixel (0,0) is
+// full-resolution crop pixel (ox/k, oy/k); k = output pixels per full-resolution pixel.
+function drawGeom(x, img, k, ox, oy, R) {
+  const F = R.F, th = GEO.ang * Math.PI / 1800, q = elSize(img).w / F.w0;
+  x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  x.setTransform(1, 0, 0, 1, -ox, -oy); x.scale(k, k); x.translate(-R.x, -R.y);
+  x.translate(F.w1 / 2, F.h1 / 2); x.rotate(th); const sc = coverScale(F, th); x.scale(sc, sc);
+  x.rotate(GEO.rot * Math.PI / 2); if (GEO.flip) x.scale(-1, 1);
+  x.translate(-F.w0 / 2, -F.h0 / 2); x.scale(1 / q, 1 / q);
+  x.drawImage(img, 0, 0); x.restore();
+}
+const geoIsIdentity = () => !GEO.rot && !GEO.flip && !GEO.ang && GEO.x === 0 && GEO.y === 0 && GEO.w === 1 && GEO.h === 1;
+const fullSize = () => { const R = cropRect(cropping); return { W: R.w, H: R.h }; };
 
-function fill(lab, d, i0, i1, C) {
+function fill(lab, d, i0, i1, C, G) {
   if (S.mask) {
     const M = [MS, MM, MH][S.zone];
     for (let i = i0, j = i0 * 4; i < i1; i++, j += 4) { const v = M[idxOf(lab.Lb[i])] * 255; d[j] = d[j + 1] = d[j + 2] = v; d[j + 3] = 255; }
-  } else apply(lab.L, lab.A, lab.B, lab.Lb, i0, i1, d, C);
+  } else apply(lab.L, lab.A, lab.B, lab.Lb, lab.Ls, i0, i1, d, C, G);
 }
+const whole = id => ({ w: id.width, x0: 0, y0: 0, W: id.width, H: id.height });
 function render() {
   queued = false;
   if (!src || !stats) return;
@@ -492,7 +662,7 @@ function render() {
   hiJob++; clearTimeout(hiTimer);
   if (holding) { ctx.drawImage(src.origCv, 0, 0); return; }
   const f = src.fast;
-  fill(f.lab, f.id.data, 0, f.lab.n, S.mask ? null : coeffs());
+  fill(f.lab, f.id.data, 0, f.lab.n, S.mask ? null : coeffs(), whole(f.id));
   fastCtx.putImageData(f.id, 0, 0);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
   ctx.drawImage(fastCv, 0, 0, canvas.width, canvas.height);
@@ -502,7 +672,7 @@ async function renderHi() {
   const job = hiJob, h = src.hi, n = h.lab.n, C = S.mask ? null : coeffs(), step = 1 << 18;
   for (let i = 0; i < n; i += step) {
     if (job !== hiJob) return;
-    fill(h.lab, h.id.data, i, Math.min(n, i + step), C);
+    fill(h.lab, h.id.data, i, Math.min(n, i + step), C, whole(h.id));
     await new Promise(r => setTimeout(r, 0));
   }
   if (job !== hiJob || zoom) return;
@@ -513,14 +683,16 @@ function renderZoom() {
   const { W, H } = fullSize(), cw = canvas.width, ch = canvas.height;
   const sx = Math.round(Math.min(Math.max(0, fx * W - cw / 2), Math.max(0, W - cw)));
   const sy = Math.round(Math.min(Math.max(0, fy * H - ch / 2), Math.max(0, H - ch)));
-  zoomCtx.drawImage(src.el, sx, sy, cw, ch, 0, 0, cw, ch);
+  zoomCtx.clearRect(0, 0, cw, ch);
+  drawGeom(zoomCtx, src.el, 1, sx, sy, cropRect(false));
   const id = zoomCtx.getImageData(0, 0, cw, ch);
   if (!holding) {
     const n = cw * ch;
-    if (!zbuf || zbuf.n !== n) zbuf = { L: new Float32Array(n), A: new Float32Array(n), B: new Float32Array(n), Lb: new Float32Array(n), T: new Float32Array(n), n };
+    if (!zbuf || zbuf.n !== n) zbuf = { L: new Float32Array(n), A: new Float32Array(n), B: new Float32Array(n), Lb: new Float32Array(n), Ls: new Float32Array(n), T: new Float32Array(n), n };
     toLab(id.data, n, zbuf.L, zbuf.A, zbuf.B);
     zbuf.Lb.set(zbuf.L); blur2(zbuf.Lb, zbuf.T, cw, ch, radiusFor(Math.max(W, H)));
-    fill(zbuf, id.data, 0, n, S.mask ? null : coeffs());
+    zbuf.Ls.set(zbuf.L); blur2(zbuf.Ls, zbuf.T, cw, ch, wideFor(Math.max(W, H)));
+    fill(zbuf, id.data, 0, n, S.mask ? null : coeffs(), { w: cw, x0: sx, y0: sy, W, H });
   }
   ctx.putImageData(id, 0, 0);
 }
@@ -533,7 +705,7 @@ function show() {
   else schedule();
 }
 function updateChip() {
-  $("chip").textContent = holding ? "Original"
+  $("chip").textContent = cropping ? "Cropping · tap Done when ready" : holding ? "Original"
     : S.mask ? ["Shadow", "Midtone", "Highlight"][S.zone] + " mask · white = affected"
     : zoom ? "100% · drag to move, hold for original" : "Hold to see original";
 }
@@ -558,24 +730,43 @@ function previewMax() {
   return Math.round(Math.min(2048, Math.max(1200, Math.max(w, h) * DPR())));
 }
 
+function exitZoom() {
+  if (!zoom) return;
+  zoom = false; canvas.style.width = canvas.style.height = ""; $("zoomBtn").textContent = "100%"; $("zoomBtn").setAttribute("aria-pressed", "false");
+}
 function setSource(el, name, sample) {
-  if (zoom) { zoom = false; canvas.style.width = canvas.style.height = ""; $("zoomBtn").textContent = "100%"; $("zoomBtn").setAttribute("aria-pressed", "false"); }
-  hiJob++; clearTimeout(hiTimer); hiReady = false; fx = fy = 0.5;
-  const hc = scaled(el, previewMax()), fc = scaled(hc, 760), sc = scaled(hc, 420);
+  exitZoom();
+  fx = fy = 0.5; GEO = GDEF(); cropping = false;
+  src = { el, name, base: scaled(el, previewMax()) };
+  buildPreview();
+  showThumb($("srcThumb"), src.base); $("srcBadge").hidden = !sample;
+  syncGeo && syncGeo();
+}
+// Rebuild the preview buffers from the photo with the current crop and rotation.
+function buildPreview() {
+  exitZoom();
+  hiJob++; clearTimeout(hiTimer); hiReady = false;
+  const R = cropRect(cropping), max = previewMax();
+  const k = Math.min(1, max / Math.max(R.w, R.h)), q = elSize(src.base).w / R.F.w0;
+  const hc = document.createElement("canvas"); hc.width = Math.max(1, Math.round(R.w * k)); hc.height = Math.max(1, Math.round(R.h * k));
+  drawGeom(hc.getContext("2d", { willReadFrequently: true }), k <= q * 1.05 ? src.base : src.el, k, 0, 0, R);
+  const fc = scaled(hc, 760), sc = scaled(hc, 420);
   const hid = pixels(hc), fid = pixels(fc);
-  src = { el, name, origCv: hc,
+  Object.assign(src, { origCv: hc,
     sample: labify(pixels(sc).data, sc.width * sc.height),
     fast: { lab: addBase(labify(fid.data, fc.width * fc.height), fc.width, fc.height), id: fid },
-    hi: { lab: addBase(labify(hid.data, hc.width * hc.height), hc.width, hc.height), id: new ImageData(hc.width, hc.height) } };
+    hi: { lab: addBase(labify(hid.data, hc.width * hc.height), hc.width, hc.height), id: new ImageData(hc.width, hc.height) } });
   fastCv.width = fc.width; fastCv.height = fc.height;
   canvas.width = hc.width; canvas.height = hc.height;
   updateChip();
-  showThumb($("srcThumb"), hc); $("srcBadge").hidden = !sample;
-  const w = el.naturalWidth || el.width, h = el.naturalHeight || el.height;
-  $("dims").textContent = w + " × " + h;
+  const Rd = cropRect(false);
+  $("dims").textContent = Rd.w + " × " + Rd.h;
   $("result").hidden = true;
 }
 function setRef(el, label) {
+  if (!el) {   // no look: edit tools only
+    ref = null; $("refThumb").innerHTML = '<span class="none">No look</span>'; $("refBadge").hidden = true; $("result").hidden = true; return;
+  }
   const sc = scaled(el, 420);
   ref = { el, isSample: label === "Sample", sample: labify(pixels(sc).data, sc.width * sc.height) };
   showThumb($("refThumb"), el);
@@ -586,14 +777,14 @@ function setRef(el, label) {
 /* ---------- controls ---------- */
 const sign = v => (v > 0 ? "+" : "") + v;
 const pct = v => v + "%";
-function slider(host, id, label, min, max, fmt, get, set, after) {
+function slider(host, id, label, min, max, fmt, get, set, after, dflt) {
   const w = document.createElement("div"); w.className = "sl";
   w.innerHTML = `<label for="${id}">${label}</label><output id="${id}o" for="${id}"></output><input type="range" id="${id}" min="${min}" max="${max}" step="1">`;
   host.appendChild(w);
   const inp = w.querySelector("input"), o = w.querySelector("output");
   const sync = () => { inp.value = get(); o.textContent = fmt(+inp.value); };
   inp.addEventListener("input", () => { set(+inp.value); o.textContent = fmt(+inp.value); (after || schedule)(); });
-  inp.addEventListener("dblclick", () => { const d = DEF(); set(id.startsWith("z") ? ZDEF()[id.slice(1)] : d[id]); sync(); (after || schedule)(); });
+  inp.addEventListener("dblclick", () => { const d = DEF(); set(dflt !== undefined ? dflt : id.startsWith("z") ? ZDEF()[id.slice(1)] : d[id]); sync(); (after || schedule)(); });
   sliders.push(sync); sync();
 }
 const sliders = [];
@@ -607,6 +798,17 @@ slider($("gZone"), "zexp", "Brightness", -100, 100, sign, () => Zc().exp, v => Z
 slider($("gZone"), "zwarm", "Warmth (blue ↔ yellow)", -100, 100, sign, () => Zc().warm, v => Zc().warm = v);
 slider($("gZone"), "ztint", "Tint (green ↔ magenta)", -100, 100, sign, () => Zc().tint, v => Zc().tint = v);
 slider($("gZone"), "zsat", "Saturation", -100, 100, sign, () => Zc().sat, v => Zc().sat = v);
+const tune = (host, key, label, min) => slider($(host), "e" + key, label, min, 100, sign, () => S.e[key], v => S.e[key] = v, null, 0);
+tune("gTune", "bright", "Brightness", -100);
+tune("gTune", "amb", "Ambiance", -100);
+tune("gTune", "contrast", "Contrast", -100);
+tune("gTune", "sat", "Saturation", -100);
+tune("gTune", "shadows", "Shadows", -100);
+tune("gTune", "highs", "Highlights", -100);
+tune("gTune", "warm", "Warmth", -100);
+tune("gDetail", "struct", "Structure", -100);
+tune("gDetail", "sharp", "Sharpening", 0);
+tune("gDetail", "vig", "Vignette (− lighter edges, + darker)", -100);
 const maskChanged = () => { analyse(); drawStrip(); schedule(); };
 slider($("gMask"), "b1", "Shadows end at", 10, 48, v => "L* " + v, () => S.b1, v => S.b1 = v, maskChanged);
 slider($("gMask"), "b2", "Highlights start at", 52, 90, v => "L* " + v, () => S.b2, v => S.b2 = v, maskChanged);
@@ -621,7 +823,107 @@ function selectZone(z) {
 for (let i = 0; i < 3; i++) $("tab" + i).addEventListener("click", () => selectZone(i));
 $("showMask").addEventListener("change", e => { S.mask = e.target.checked; updateChip(); schedule(); });
 $("resetZone").addEventListener("click", () => { S.z[S.zone] = ZDEF(); syncAll(); schedule(); });
-$("resetAll").addEventListener("click", () => { const z = S.zone; S = DEF(); S.zone = z; $("showMask").checked = false; syncAll(); analyse(); drawStrip(); updateChip(); schedule(); });
+$("resetAll").addEventListener("click", () => { const z = S.zone; S = DEF(); S.zone = z; GEO = GDEF(); cropping = false; buildPreview(); analyse(); syncGeo(); $("showMask").checked = false; syncAll(); analyse(); drawStrip(); updateChip(); schedule(); });
+
+/* ---------- crop and rotate controls ---------- */
+const ASPECTS = [["orig", "Original"], ["free", "Free"], ["1:1", "1:1"], ["4:5", "4:5"], ["3:2", "3:2"], ["2:3", "2:3"], ["16:9", "16:9"], ["9:16", "9:16"]];
+for (const [k, label] of ASPECTS) {
+  const b = document.createElement("button"); b.type = "button"; b.role = "radio"; b.dataset.a = k; b.textContent = label;
+  b.addEventListener("click", () => setAspect(k));
+  $("aspects").appendChild(b);
+}
+let angSync = null;
+slider($("gGeo"), "gang", "Straighten", -450, 450, v => (v > 0 ? "+" : "") + (v / 10).toFixed(1) + "°", () => GEO.ang, v => GEO.ang = v, geoChanged, 0);
+// Target width / height of the crop, in picture pixels (null = any shape).
+function aspectRatio(k) {
+  if (k === "free") return null;
+  const F = frame();
+  if (k === "orig") return F.w1 / F.h1;
+  const [a, b] = k.split(":").map(Number); return a / b;
+}
+// Largest box of the chosen shape, centred where the current crop is.
+function fitAspect() {
+  const r = aspectRatio(GEO.aspect); if (!r) return;
+  const F = frame(), rn = r * F.h1 / F.w1;   // width/height in fractions of the frame
+  let w = 1, h = w / rn; if (h > 1) { h = 1; w = rn; }
+  const cx = GEO.x + GEO.w / 2, cy = GEO.y + GEO.h / 2;
+  GEO.w = w; GEO.h = h;
+  GEO.x = Math.min(1 - w, Math.max(0, cx - w / 2)); GEO.y = Math.min(1 - h, Math.max(0, cy - h / 2));
+}
+function setAspect(k) { GEO.aspect = k; fitAspect(); geoChanged(); }
+function geoChanged() {
+  if (!src) return;
+  buildPreview(); analyse();
+  syncGeo(); schedule();
+}
+function syncGeo() {
+  for (const b of $("aspects").children) b.setAttribute("aria-checked", String(b.dataset.a === GEO.aspect));
+  $("flip").setAttribute("aria-pressed", String(GEO.flip));
+  $("cropToggle").setAttribute("aria-pressed", String(cropping));
+  $("cropToggle").textContent = cropping ? "Done" : "Crop";
+  $("geoNote").textContent = cropping ? "drag the frame or its corners" : geoIsIdentity() ? "uncropped" : "tap Crop to change";
+  syncAll(); placeCropBox();
+}
+function setCropping(on) {
+  if (!src) return;
+  cropping = on; buildPreview(); analyse(); updateChip(); syncGeo(); schedule();
+}
+$("cropToggle").addEventListener("click", () => setCropping(!cropping));
+const turn = d => {
+  // A quarter turn swaps width and height, so keep the crop by turning its box with the picture.
+  const { x, y, w, h } = GEO;
+  if (d > 0) { GEO.x = 1 - y - h; GEO.y = x; } else { GEO.x = y; GEO.y = 1 - x - w; }
+  GEO.w = h; GEO.h = w; GEO.rot = (GEO.rot + d + 4) % 4;
+  if (GEO.aspect === "orig") fitAspect();
+  geoChanged();
+};
+$("rotR").addEventListener("click", () => turn(1));
+$("rotL").addEventListener("click", () => turn(-1));
+$("flip").addEventListener("click", () => { GEO.flip = !GEO.flip; GEO.x = 1 - GEO.x - GEO.w; geoChanged(); });
+$("geoReset").addEventListener("click", () => { GEO = GDEF(); geoChanged(); });
+
+// The crop frame sits over the preview canvas while cropping.
+const cropBox = $("cropBox");
+function placeCropBox() {
+  cropBox.hidden = !cropping;
+  if (!cropping) return;
+  const vr = view.getBoundingClientRect(), cr = canvas.getBoundingClientRect();
+  cropBox.style.left = (cr.left - vr.left + GEO.x * cr.width) + "px";
+  cropBox.style.top = (cr.top - vr.top + GEO.y * cr.height) + "px";
+  cropBox.style.width = GEO.w * cr.width + "px";
+  cropBox.style.height = GEO.h * cr.height + "px";
+}
+addEventListener("resize", placeCropBox);
+let cdrag = null;
+cropBox.addEventListener("pointerdown", e => {
+  e.preventDefault(); e.stopPropagation();
+  cropBox.setPointerCapture?.(e.pointerId);
+  cdrag = { h: e.target.dataset.h || "move", x: e.clientX, y: e.clientY, g: { ...GEO } };
+});
+cropBox.addEventListener("pointermove", e => {
+  if (!cdrag) return;
+  const cr = canvas.getBoundingClientRect(), dx = (e.clientX - cdrag.x) / cr.width, dy = (e.clientY - cdrag.y) / cr.height, g = cdrag.g;
+  const MIN = 0.06, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  if (cdrag.h === "move") {
+    GEO.x = clamp(g.x + dx, 0, 1 - g.w); GEO.y = clamp(g.y + dy, 0, 1 - g.h);
+  } else {
+    // Anchor = the opposite corner; the dragged corner follows the finger, kept inside the photo.
+    const west = cdrag.h.includes("w"), north = cdrag.h.includes("n");
+    const ax = west ? g.x + g.w : g.x, ay = north ? g.y + g.h : g.y;
+    let w = clamp((west ? -1 : 1) * ((west ? g.x : g.x + g.w) + dx - ax), MIN, west ? ax : 1 - ax);
+    let h = clamp((north ? -1 : 1) * ((north ? g.y : g.y + g.h) + dy - ay), MIN, north ? ay : 1 - ay);
+    const r = aspectRatio(GEO.aspect);
+    if (r) {
+      const F = frame(), rn = r * F.h1 / F.w1, wMax = west ? ax : 1 - ax, hMax = north ? ay : 1 - ay;
+      if (w / h > rn) w = h * rn; else h = w / rn;
+      if (w > wMax) { w = wMax; h = w / rn; } if (h > hMax) { h = hMax; w = h * rn; }
+    }
+    GEO.w = w; GEO.h = h; GEO.x = west ? ax - w : ax; GEO.y = north ? ay - h : ay;
+  }
+  placeCropBox();
+});
+const cropEnd = () => { if (cdrag) { cdrag = null; const R = cropRect(false); $("dims").textContent = R.w + " × " + R.h; } };
+["pointerup", "pointercancel"].forEach(t => cropBox.addEventListener(t, cropEnd));
 
 /* zone strip: tonal ramp with the three masks drawn over it */
 function drawStrip() {
@@ -649,7 +951,7 @@ const view = $("view");
 let down = null;
 const hold = v => { if (holding === v) return; holding = v; updateChip(); show(); };
 view.addEventListener("pointerdown", e => {
-  if (e.target.closest("button")) return;
+  if (e.target.closest("button") || cropping) return;
   view.setPointerCapture?.(e.pointerId);
   down = { x: e.clientX, y: e.clientY, fx, fy, pan: false };
   hold(true);
@@ -666,7 +968,7 @@ view.addEventListener("pointermove", e => {
 });
 const release = () => { down = null; hold(false); };
 ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => view.addEventListener(t, release));
-$("zoomBtn").addEventListener("click", () => setZoom(!zoom));
+$("zoomBtn").addEventListener("click", () => { if (cropping) setCropping(false); setZoom(!zoom); });
 view.addEventListener("contextmenu", e => e.preventDefault());
 
 /* uploads */
@@ -697,6 +999,12 @@ function storeLooks() {
 function drawLooks() {
   const row = $("lookRow"); row.innerHTML = "";
   row.classList.toggle("managing", managing);
+  const none = document.createElement("button"); none.type = "button"; none.className = "look plain";
+  none.setAttribute("aria-pressed", String(!ref));
+  none.setAttribute("aria-label", "No look: edit tools only");
+  none.innerHTML = '<span class="ph">No look</span><span>Edit only</span>';
+  none.addEventListener("click", useNoLook);
+  row.appendChild(none);
   for (const lk of looks) {
     const b = document.createElement("button"); b.type = "button"; b.className = "look";
     b.setAttribute("aria-pressed", String(!managing && lk.id === activeLook));
@@ -707,21 +1015,31 @@ function drawLooks() {
     b.addEventListener("click", () => managing ? removeLook(lk.id) : useLook(lk));
     row.appendChild(b);
   }
-  row.hidden = !looks.length; $("looksEmpty").hidden = !!looks.length;
+  $("looksEmpty").hidden = !!looks.length;
   $("manageLooks").hidden = !looks.length;
   $("manageLooks").textContent = managing ? "Done" : "Remove…";
   $("manageLooks").setAttribute("aria-pressed", String(managing));
   $("looksCount").textContent = looks.length ? looks.length + " saved on this phone" : "saved on this phone";
 }
 function lookSettings() {
-  return { amount: S.amount, tone: S.tone, color: S.color, skin: S.skin, b1: S.b1, b2: S.b2, soft: S.soft, z: S.z.map(z => ({ ...z })) };
+  return { amount: S.amount, tone: S.tone, color: S.color, skin: S.skin, b1: S.b1, b2: S.b2, soft: S.soft, z: S.z.map(z => ({ ...z })), e: { ...S.e } };
+}
+// Settings from a saved look; looks saved before 1.2 have no edit tools, so those start at zero.
+function settingsOf(lk) {
+  const d = DEF(), s = lk.s || {};
+  return { ...d, ...s, z: [0, 1, 2].map(i => ({ ...ZDEF(), ...((s.z || [])[i] || {}) })), e: { ...EDEF(), ...(s.e || {}) }, zone: S.zone, mask: false };
+}
+function useNoLook() {
+  setRef(null); activeLook = null;
+  S.mask = false; $("showMask").checked = false;
+  syncAll(); analyse(); drawStrip(); updateChip(); schedule(); drawLooks();
+  status("No look. Only Tune image, Details and Crop change the photo.");
 }
 async function useLook(lk) {
   try {
     const img = await imgFrom(lk.thumb);
-    setRef(img, lk.name); activeLook = lk.id;
-    const d = DEF(), s = lk.s || {};
-    S = { ...d, ...s, z: [0, 1, 2].map(i => ({ ...ZDEF(), ...((s.z || [])[i] || {}) })), zone: S.zone, mask: false };
+    setRef(lk.plain ? null : img, lk.name); activeLook = lk.id;
+    S = settingsOf(lk);
     $("showMask").checked = false;
     syncAll(); analyse(); drawStrip(); updateChip(); schedule(); drawLooks();
     status("Look “" + lk.name + "” applied with its saved settings.");
@@ -734,7 +1052,7 @@ function removeLook(id) {
   storeLooks(); drawLooks();
 }
 $("saveLook").addEventListener("click", () => {
-  if (!ref || ref.isSample) { status("Load your own photo as The look first, then save it.", true); return; }
+  if (ref && ref.isSample) { status("Load your own photo as The look first, or pick No look to save just your edits.", true); return; }
   if (looks.length >= MAX_LOOKS) { status("You have " + MAX_LOOKS + " looks saved. Remove one to save another.", true); return; }
   const cur = looks.find(l => l.id === activeLook);
   $("lookName").value = cur ? cur.name : "Look " + (looks.length + 1);
@@ -744,22 +1062,133 @@ $("lookCancel").addEventListener("click", () => { $("lookForm").hidden = true; }
 $("lookForm").addEventListener("submit", e => {
   e.preventDefault();
   const name = $("lookName").value.trim().slice(0, 24) || "Look " + (looks.length + 1);
-  const thumb = scaled(ref.el, 420).toDataURL("image/jpeg", 0.9);
+  // With no look, the recipe is the edit tools alone; its tile shows the edited photo.
+  const thumb = ref ? scaled(ref.el, 420).toDataURL("image/jpeg", 0.9) : scaled(canvas, 420).toDataURL("image/jpeg", 0.9);
   const same = looks.find(l => l.id === activeLook && l.name === name);   // same look, same name: update it
   const lk = same || { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
-  lk.name = name; lk.thumb = thumb; lk.s = lookSettings();
+  lk.name = name; lk.thumb = thumb; lk.s = lookSettings(); lk.plain = !ref;
   if (!same) looks.unshift(lk);
   if (!storeLooks()) {
     if (!same) looks.shift();
     status("This phone's storage for the app is full. Remove a look and try again.", true); return;
   }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (err) {}
-  activeLook = lk.id; $("refBadge").textContent = name; $("refBadge").hidden = false;
+  activeLook = lk.id;
+  if (ref) { $("refBadge").textContent = name; $("refBadge").hidden = false; }
   $("lookForm").hidden = true; managing = false; drawLooks();
   status(same ? "Look “" + name + "” updated." : "Look “" + name + "” saved.");
 });
 $("manageLooks").addEventListener("click", () => { managing = !managing; drawLooks(); });
 drawLooks();
+
+/* ---------- camera: shoot through a look, then keep editing ----------
+   The viewfinder shows the look live on a small copy of each frame. The photo itself is kept
+   untouched, so every slider still works on it afterwards. */
+const cam = { stream: null, facing: "environment", raf: 0, buf: null, lastStats: 0, busy: false };
+const camCv = $("camCanvas"), camCtx = camCv.getContext("2d", { willReadFrequently: true }), camVid = $("camVideo");
+function drawCamLooks() {
+  const row = $("camLooks"); row.innerHTML = "";
+  const add = (label, thumb, on, pick) => {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(on));
+    if (thumb) { const i = document.createElement("img"); i.src = thumb; i.alt = ""; b.appendChild(i); }
+    else { const d = document.createElement("span"); d.className = "ph"; d.textContent = "—"; b.appendChild(d); }
+    const sp = document.createElement("span"); sp.textContent = label; b.appendChild(sp);
+    b.addEventListener("click", async () => { await pick(); drawCamLooks(); cam.lastStats = 0; });
+    row.appendChild(b);
+  };
+  add("No look", null, !ref, async () => useNoLook());
+  if (ref && !activeLook) add(ref.isSample ? "Sample" : "Current", scaled(ref.el, 128).toDataURL("image/jpeg", 0.8), true, async () => {});
+  for (const lk of looks) add(lk.name, lk.thumb, lk.id === activeLook, () => useLook(lk));
+}
+async function camStart() {
+  camStop(false);
+  $("camChip").textContent = "Starting camera…"; $("camChip").hidden = false;
+  try {
+    cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { facingMode: { ideal: cam.facing }, width: { ideal: 4096 }, height: { ideal: 3072 } } });
+  } catch (e) { cam.stream = null; }
+  if (!cam.stream) {   // no live camera here: fall back to the phone's own camera app
+    closeCam(); $("camFile").click(); return;
+  }
+  camVid.srcObject = cam.stream;
+  try { await camVid.play(); } catch (e) {}
+  camCv.style.transform = cam.facing === "user" ? "scaleX(-1)" : "";
+  $("camChip").hidden = true; cam.lastStats = 0;
+  camLoop();
+}
+function camStop() {
+  cancelAnimationFrame(cam.raf);
+  if (cam.stream) cam.stream.getTracks().forEach(t => t.stop());
+  cam.stream = null;
+}
+function camLoop() {
+  cam.raf = requestAnimationFrame(camLoop);
+  const vw = camVid.videoWidth, vh = camVid.videoHeight;
+  if (!vw || !vh || camVid.readyState < 2) return;
+  const k = Math.min(1, 540 / Math.max(vw, vh)), w = Math.round(vw * k), h = Math.round(vh * k), n = w * h;
+  if (camCv.width !== w || camCv.height !== h) { camCv.width = w; camCv.height = h; }
+  camCtx.drawImage(camVid, 0, 0, w, h);
+  const id = camCtx.getImageData(0, 0, w, h);
+  if (!cam.buf || cam.buf.n !== n) cam.buf = { L: new Float32Array(n), A: new Float32Array(n), B: new Float32Array(n), Lb: new Float32Array(n), Ls: new Float32Array(n), T: new Float32Array(n), n };
+  const b = cam.buf;
+  toLab(id.data, n, b.L, b.A, b.B);
+  const now = performance.now();
+  if (now - cam.lastStats > 400) {   // the scene changes slowly; re-measure it a few times a second
+    analyse({ L: b.L, A: b.A, B: b.B, n }); cam.lastStats = now;
+  }
+  b.Lb.set(b.L); blur2(b.Lb, b.T, w, h, radiusFor(Math.max(w, h)));
+  b.Ls.set(b.L); blur2(b.Ls, b.T, w, h, wideFor(Math.max(w, h)));
+  apply(b.L, b.A, b.B, b.Lb, b.Ls, 0, n, id.data, coeffs(), whole(id));
+  camCtx.putImageData(id, 0, 0);
+}
+function openCam() {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $("camFile").click(); return; }
+  $("cam").hidden = false; document.body.style.overflow = "hidden";
+  drawCamLooks(); camStart();
+}
+function closeCam() {
+  camStop();
+  $("cam").hidden = true; document.body.style.overflow = "";
+  analyse(); schedule();
+}
+const shotName = () => { const d = new Date(), p = v => String(v).padStart(2, "0"); return "photo-" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); };
+function useShot(img) {
+  setSource(img, shotName(), false);
+  analyse(); drawStrip(); schedule();
+  const lk = looks.find(l => l.id === activeLook);
+  status("Photo taken" + (lk ? " with “" + lk.name + "”" : ref ? " with the current look" : "") + ". Keep editing, then tap Save full-size photo to keep it.");
+  $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+$("camOpen").addEventListener("click", openCam);
+$("camClose").addEventListener("click", closeCam);
+$("camFlip").addEventListener("click", () => { cam.facing = cam.facing === "user" ? "environment" : "user"; camStart(); });
+$("camShot").addEventListener("click", async () => {
+  if (!cam.stream || cam.busy) return;
+  cam.busy = true; $("camShot").disabled = true;
+  try {
+    let img = null;
+    const track = cam.stream.getVideoTracks()[0];
+    // Full sensor resolution where the browser offers it (Chrome on Android); otherwise the video frame.
+    if (window.ImageCapture && cam.facing !== "user") {
+      try { const blob = await new ImageCapture(track).takePhoto(); img = await loadFile(blob); } catch (e) { img = null; }
+    }
+    if (!img) {
+      const c = document.createElement("canvas"); c.width = camVid.videoWidth; c.height = camVid.videoHeight;
+      const x = c.getContext("2d");
+      if (cam.facing === "user") { x.translate(c.width, 0); x.scale(-1, 1); }
+      x.drawImage(camVid, 0, 0); img = c;
+    }
+    closeCam(); useShot(img);
+  } catch (e) {
+    status("The photo couldn't be taken. Try again, or pick one from your gallery.", true);
+  } finally { cam.busy = false; $("camShot").disabled = false; }
+});
+$("camFile").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try { useShot(await loadFile(f)); } catch (err) { status("That photo couldn't be opened.", true); }
+  e.target.value = "";
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden && cam.stream) closeCam(); });
 
 /* ---------- full-size save ---------- */
 function bigCanvas(W, H) {
@@ -781,27 +1210,28 @@ $("save").addEventListener("click", async () => {
   const btn = $("save"); btn.disabled = true;
   try {
     // Full resolution whenever the browser can hold it (Android and desktop can; iPhone stops near 16 MP).
-    const { W: w0, H: h0 } = fullSize();
-    let W = w0, H = h0, c = bigCanvas(W, H), source = src.el;
+    const Rc = cropRect(false), w0 = Rc.w, h0 = Rc.h;
+    let W = w0, H = h0, k = 1, c = bigCanvas(W, H), source = src.el;
     if (!c) {
-      const s = Math.sqrt(16e6 / (w0 * h0)); W = Math.round(w0 * s); H = Math.round(h0 * s);
+      k = Math.sqrt(16e6 / (w0 * h0)); W = Math.round(w0 * k); H = Math.round(h0 * k);
       c = bigCanvas(W, H); if (!c) throw new Error("canvas");
-      source = scaled(src.el, Math.max(W, H));
+      source = scaled(src.el, Math.round(Math.max(Rc.F.w0, Rc.F.h0) * k));
     }
     const x = c.getContext("2d", { willReadFrequently: true });
     // Work in strips, always reading the untouched original (with a margin for the detail filter).
-    const C = coeffs(), r = radiusFor(Math.max(W, H)), mg = 2 * r + 2, rows = 128, cap = W * (rows + 2 * mg);
-    const L = new Float32Array(cap), A = new Float32Array(cap), B = new Float32Array(cap), Lb = new Float32Array(cap), T = new Float32Array(cap);
+    const C = coeffs(), r = radiusFor(Math.max(W, H)), rw = wideFor(Math.max(W, H)), mg = 2 * (C.e ? rw : r) + 2, rows = 128, cap = W * (rows + 2 * mg);
+    const L = new Float32Array(cap), A = new Float32Array(cap), B = new Float32Array(cap), Lb = new Float32Array(cap), Ls = C.e ? new Float32Array(cap) : Lb, T = new Float32Array(cap);
     const sc = document.createElement("canvas"); sc.width = W; sc.height = rows + 2 * mg;
     const sx = sc.getContext("2d", { willReadFrequently: true });
     for (let y = 0; y < H; y += rows) {
       const y1 = Math.min(H, y + rows), top = Math.max(0, y - mg), bot = Math.min(H, y1 + mg), hh = bot - top, n = W * hh;
       sx.clearRect(0, 0, W, sc.height);
-      sx.drawImage(source, 0, top, W, hh, 0, 0, W, hh);
+      drawGeom(sx, source, k, 0, top, Rc);
       const id = sx.getImageData(0, 0, W, hh);
       toLab(id.data, n, L, A, B);
       const lb = Lb.subarray(0, n); lb.set(L.subarray(0, n)); blur2(lb, T, W, hh, r);
-      apply(L, A, B, Lb, (y - top) * W, (y1 - top) * W, id.data, C);
+      if (C.e) { const lw = Ls.subarray(0, n); lw.set(L.subarray(0, n)); blur2(lw, T, W, hh, rw); }
+      apply(L, A, B, Lb, Ls, (y - top) * W, (y1 - top) * W, id.data, C, { w: W, x0: 0, y0: top, W, H });
       x.putImageData(id, 0, top, 0, y - top, W, y1 - y);
       status("Building full-size photo… " + Math.round(y1 / H * 100) + "%");
       await new Promise(res => setTimeout(res, 0));
@@ -809,7 +1239,7 @@ $("save").addEventListener("click", async () => {
     // Quality 1.0 keeps colour at full resolution (lower settings halve it, which softens edges).
     const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 1));
     if (!blob) throw new Error("encode");
-    const name = (src.name || "photo") + "-matched.jpg";
+    const name = (src.name || "photo") + (ref ? "-matched.jpg" : "-edited.jpg");
     if (outUrl) URL.revokeObjectURL(outUrl);
     outUrl = URL.createObjectURL(blob);
     outFile = new File([blob], name, { type: "image/jpeg" });
@@ -828,7 +1258,7 @@ $("save").addEventListener("click", async () => {
 /* ---------- start with samples ---------- */
 setRef(SAMPLE_REF, "Sample");
 setSource(SAMPLE_SRC, "sample", true);
-analyse(); updateChip(); render(); requestAnimationFrame(drawStrip);
+analyse(); updateChip(); drawLooks(); render(); requestAnimationFrame(drawStrip);
 
 /* ---------- app: offline cache and install button ---------- */
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {

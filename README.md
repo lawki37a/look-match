@@ -1,6 +1,6 @@
 # Look Match
 
-Copy the colour, light and mood of a photo you love onto your own shot. Only colour and tone change; nothing in the picture is altered.
+Copy the colour, light and mood of a photo you love onto your own shot, then finish it with tune, detail, crop and rotate. Or take photos straight through one of your saved looks.
 
 **Open it:** https://lawki37a.github.io/look-match/
 
@@ -20,9 +20,13 @@ It runs completely on your phone: no account, no upload, no internet needed afte
    - **Match:** overall strength, light and contrast, colour, and **Protect skin tones** (keeps faces natural when the look has a strong tint).
    - **Tonal zones:** shadows, midtones and highlights each get their own colour copy, brightness, warmth, tint and saturation.
    - **Zone masks:** where each zone starts and ends, plus feather. "Show mask" displays the affected area in white.
-4. **My looks:** tap **Save current look** to keep the look and your slider settings on your phone. Later, tap a saved look to apply it to any photo without the original picture. **Remove…** deletes looks.
-5. Hold the preview to see the original. **100%** shows real pixels; drag to move around.
-6. Tap **Save full-size photo**, then **Download JPEG** (or **Share…** to send it straight to Gallery, Instagram or Lightroom).
+4. **Tune image:** brightness, ambiance, contrast, saturation, shadows, highlights and warmth. **Details:** structure, sharpening and vignette. These work with or without a look.
+5. **Crop and rotate:** pick a shape (Original, Free, 1:1, 4:5, 3:2, 2:3, 16:9, 9:16), tap **Crop** and drag the frame or its corners, then **Done**. Rotate, mirror and straighten (up to ±45°, corners filled automatically).
+6. **No look:** the first tile in My looks turns the look off, so only your edits apply.
+7. **My looks:** tap **Save current look** to keep the look and your slider settings on your phone. Later, tap a saved look to apply it to any photo without the original picture. **Remove…** deletes looks.
+8. **Take a photo with a look:** opens the camera with the chosen look shown live. Pick a recipe along the bottom, tap the shutter, and the photo opens in Look Match with every slider still adjustable. The shot is only kept once you save it.
+9. Hold the preview to see the original. **100%** shows real pixels; drag to move around.
+10. Tap **Save full-size photo**, then **Download JPEG** (or **Share…** to send it straight to Gallery, Instagram or Lightroom).
 
 ## Quality
 
