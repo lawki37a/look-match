@@ -24,7 +24,7 @@ It runs completely on your phone: no account, no upload, no internet needed afte
 5. **Crop and rotate:** pick a shape (Original, Free, 1:1, 4:5, 3:2, 2:3, 16:9, 9:16), tap **Crop** and drag the frame or its corners, then **Done**. Rotate, mirror and straighten (up to ±45°, corners filled automatically).
 6. **No look:** the first tile in My looks turns the look off, so only your edits apply.
 7. **My looks:** tap **Save current look** to keep the look and your slider settings on your phone. Later, tap a saved look to apply it to any photo without the original picture. **Remove…** deletes looks.
-8. **Take a photo:** pick a look or recipe in My looks first, then tap **Take a photo**. Your phone's own camera opens (fast, full quality) and the shot comes back with the recipe applied, every slider still adjustable. **Try live look preview** shows the look live in an in-app viewfinder instead (smoother at lower preview quality, slower shutter). The shot is only kept once you save it.
+8. **Take a photo with a look:** opens a camera that shows the chosen look or recipe live (drawn on the phone's graphics chip, so it stays smooth). Pick a recipe along the bottom and tap the shutter: the shot is instant and opens in Look Match with every slider still adjustable. **Full res** takes the camera's full-resolution still instead (a little slower). **Phone camera** opens your phone's own camera app; the recipe is applied to that shot afterwards. The shot is only kept once you save it.
 9. Hold the preview to see the original. **100%** shows real pixels; drag to move around.
 10. Tap **Save full-size photo**, then **Download JPEG** (or **Share…** to send it straight to Gallery, Instagram or Lightroom).
 

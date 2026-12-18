@@ -135,8 +135,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .result p { margin: 0; font-size: 14px; }
 .result .btn { text-decoration: none; text-align: center; }
 
-.camHint { margin: -12px 0 0; font-size: 13px; color: var(--muted); }
-.linkBtn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; font-weight: 600; }
+.camTop { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; }
+.camPill { font: 500 13px var(--font-body); color: #fff; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+.camPill[aria-pressed="true"] { background: #52b6b1; color: #061414; border-color: #52b6b1; }
 .camBtn { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .thumb .none { font-size: 13px; color: var(--muted); }
 .look.plain .ph { width: 84px; height: 84px; border-radius: 8px; border: 2px dashed var(--line); display: grid; place-items: center; font-size: 12px; color: var(--muted); box-sizing: border-box; }
@@ -211,8 +212,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     </label>
   </section>
 
-  <button class="btn primary camBtn" id="camOpen" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>Take a photo</button>
-  <p class="camHint">Opens your phone's own camera. The photo comes back with the look or recipe you picked in My looks, ready to edit. <button class="linkBtn" id="camLive" type="button">Try live look preview</button></p>
+  <button class="btn primary camBtn" id="camOpen" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>Take a photo with a look</button>
 
   <section class="group" id="looks" aria-label="My looks">
     <h2>My looks <small id="looksCount">saved on this phone</small></h2>
@@ -313,6 +313,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     <video id="camVideo" playsinline muted></video>
     <canvas id="camCanvas" aria-label="Camera preview with the look applied"></canvas>
     <span class="chip" id="camChip">Starting camera…</span>
+    <div class="camTop">
+      <button class="camPill" id="camHq" type="button" aria-pressed="false">Full res · off</button>
+      <button class="camPill" id="camNative" type="button">Phone camera</button>
+    </div>
   </div>
   <div class="camLooks" id="camLooks" role="radiogroup" aria-label="Look for the camera"></div>
   <div class="camBar">
@@ -1087,8 +1091,83 @@ drawLooks();
 /* ---------- camera: shoot through a look, then keep editing ----------
    The viewfinder shows the look live on a small copy of each frame. The photo itself is kept
    untouched, so every slider still works on it afterwards. */
-const cam = { stream: null, facing: "environment", raf: 0, buf: null, lastStats: 0, busy: false };
-const camCv = $("camCanvas"), camCtx = camCv.getContext("2d", { willReadFrequently: true }), camVid = $("camVideo");
+const cam = { stream: null, facing: "environment", raf: 0, lastStats: 0, busy: false, gl: null, ctx2d: null, buf: null,
+  hq: localStorage.getItem("lookmatch.camhq") === "1" };
+const camCv = $("camCanvas"), camVid = $("camVideo"), statCv = document.createElement("canvas");
+/* The viewfinder runs on the graphics chip: the look (and Tune image) is baked into a 33×33×33 colour
+   table a few times a second, and a small shader applies it to every video frame at full speed.
+   Structure and sharpening only show in the photo itself; the vignette is shown live. */
+const LUTN = 33;
+function camGL() {
+  if (cam.gl !== null) return cam.gl;
+  let gl = null;
+  try { gl = camCv.getContext("webgl", { alpha: false, antialias: false, preserveDrawingBuffer: false }); } catch (e) {}
+  if (!gl) { cam.gl = false; cam.ctx2d = camCv.getContext("2d", { willReadFrequently: true }); return false; }
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 p; uniform float mir; varying vec2 uv; void main(){ uv = vec2(mir > 0.5 ? 0.5 - p.x * 0.5 : 0.5 + p.x * 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p, 0.0, 1.0); }"));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float;
+    varying vec2 uv; uniform sampler2D vid; uniform sampler2D lut; uniform float N; uniform float vig; uniform vec2 asp;
+    vec3 look(vec3 c) {
+      float bs = c.b * (N - 1.0), b0 = floor(bs), b1 = min(b0 + 1.0, N - 1.0), f = bs - b0;
+      vec2 rg = c.rg * ((N - 1.0) / N) + 0.5 / N;
+      vec3 a = texture2D(lut, vec2((b0 + rg.x) / N, rg.y)).rgb, b = texture2D(lut, vec2((b1 + rg.x) / N, rg.y)).rgb;
+      return mix(a, b, f);
+    }
+    void main() {
+      vec3 c = look(texture2D(vid, uv).rgb);
+      if (vig != 0.0) {
+        vec2 d = (uv - 0.5) * asp; float r2 = dot(d, d) * 4.0 / dot(asp, asp);
+        float v = smoothstep(0.12, 1.0, r2);
+        c = vig > 0.0 ? c * (1.0 - 0.6 * vig * v) : mix(c, vec3(1.0), -0.45 * vig * v);
+      }
+      gl_FragColor = vec4(c, 1.0);
+    }`));
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { cam.gl = false; return false; }
+  gl.useProgram(pr);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const tex = unit => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+  const U = n => gl.getUniformLocation(pr, n);
+  cam.g = { vidTex: tex(0), lutTex: tex(1), mir: U("mir"), vig: U("vig"), asp: U("asp") };
+  gl.uniform1i(U("vid"), 0); gl.uniform1i(U("lut"), 1); gl.uniform1f(U("N"), LUTN);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  cam.gl = gl; return gl;
+}
+// Run the edit on a grid of colours to get the colour table (no local detail, no vignette).
+let lutGrid = null;
+function buildLut() {
+  const N = LUTN, n = N * N * N;
+  if (!lutGrid) {
+    const px = new Uint8ClampedArray(n * 4);
+    for (let b = 0, i = 0; b < N; b++) for (let g = 0; g < N; g++) for (let r = 0; r < N; r++, i += 4) {
+      px[i] = Math.round(r * 255 / (N - 1)); px[i + 1] = Math.round(g * 255 / (N - 1)); px[i + 2] = Math.round(b * 255 / (N - 1)); px[i + 3] = 255;
+    }
+    lutGrid = labify(px, n);
+  }
+  const C = coeffs(); if (C.e) C.e = { ...C.e, vig: 0 };
+  const out = new Uint8ClampedArray(n * 4);
+  apply(lutGrid.L, lutGrid.A, lutGrid.B, lutGrid.L, lutGrid.L, 0, n, out, C, { w: n, x0: 0, y0: 0, W: n, H: 1 });
+  // grid order is r fastest, then g, then b; the texture lays the b slices side by side.
+  const tx = new Uint8Array(N * N * N * 4);
+  for (let b = 0; b < N; b++) for (let g = 0; g < N; g++) for (let r = 0; r < N; r++) {
+    const s = ((b * N + g) * N + r) * 4, d = (g * N * N + b * N + r) * 4;
+    tx[d] = out[s]; tx[d + 1] = out[s + 1]; tx[d + 2] = out[s + 2]; tx[d + 3] = 255;
+  }
+  const gl = cam.gl; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, cam.g.lutTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N * N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, tx);
+}
+// Measure the scene on a small copy of the frame, so the look adapts as you point the camera around.
+function measureScene() {
+  const vw = camVid.videoWidth, vh = camVid.videoHeight, k = 200 / Math.max(vw, vh);
+  statCv.width = Math.round(vw * k); statCv.height = Math.round(vh * k);
+  const x = statCv.getContext("2d", { willReadFrequently: true }); x.drawImage(camVid, 0, 0, statCv.width, statCv.height);
+  analyse(labify(x.getImageData(0, 0, statCv.width, statCv.height).data, statCv.width * statCv.height));
+}
 function drawCamLooks() {
   const row = $("camLooks"); row.innerHTML = "";
   const add = (label, thumb, on, pick) => {
@@ -1103,19 +1182,22 @@ function drawCamLooks() {
   if (ref && !activeLook) add(ref.isSample ? "Sample" : "Current", scaled(ref.el, 128).toDataURL("image/jpeg", 0.8), true, async () => {});
   for (const lk of looks) add(lk.name, lk.thumb, lk.id === activeLook, () => useLook(lk));
 }
+function syncHq() {
+  $("camHq").setAttribute("aria-pressed", String(cam.hq));
+  $("camHq").textContent = cam.hq ? "Full res · on" : "Full res · off";
+}
 async function camStart() {
-  camStop(false);
+  camStop();
   $("camChip").textContent = "Starting camera…"; $("camChip").hidden = false;
   try {
     cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false,
-      video: { facingMode: { ideal: cam.facing }, width: { ideal: 1280 }, height: { ideal: 960 }, frameRate: { ideal: 30 } } });
+      video: { facingMode: { ideal: cam.facing }, width: { ideal: 1920 }, height: { ideal: 1440 }, frameRate: { ideal: 30 } } });
   } catch (e) { cam.stream = null; }
   if (!cam.stream) {   // no live camera here: fall back to the phone's own camera app
     closeCam(); $("camFile").click(); return;
   }
   camVid.srcObject = cam.stream;
   try { await camVid.play(); } catch (e) {}
-  camCv.style.transform = cam.facing === "user" ? "scaleX(-1)" : "";
   $("camChip").hidden = true; cam.lastStats = 0;
   camLoop();
 }
@@ -1127,29 +1209,40 @@ function camStop() {
 function camLoop() {
   cam.raf = requestAnimationFrame(camLoop);
   const vw = camVid.videoWidth, vh = camVid.videoHeight;
-  if (!vw || !vh || camVid.readyState < 2) return;
-  if (cam.busy) return;
-  const k = Math.min(1, 360 / Math.max(vw, vh)), w = Math.round(vw * k), h = Math.round(vh * k), n = w * h;
+  if (!vw || !vh || camVid.readyState < 2 || cam.busy) return;
+  const gl = camGL(), now = performance.now();
+  if (!gl) { camLoopCpu(vw, vh); return; }
+  if (camCv.width !== vw || camCv.height !== vh) { camCv.width = vw; camCv.height = vh; }
+  if (now - cam.lastStats > 700) { measureScene(); buildLut(); cam.lastStats = now; }
+  gl.viewport(0, 0, vw, vh);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, cam.g.vidTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, camVid);
+  gl.uniform1f(cam.g.mir, cam.facing === "user" ? 1 : 0);
+  gl.uniform1f(cam.g.vig, S.e.vig / 100);
+  gl.uniform2f(cam.g.asp, vw / Math.max(vw, vh), vh / Math.max(vw, vh));
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+// Fallback for phones without WebGL: the same edit on a small copy of each frame.
+function camLoopCpu(vw, vh) {
+  const k = Math.min(1, 360 / Math.max(vw, vh)), w = Math.round(vw * k), h = Math.round(vh * k), n = w * h, x = cam.ctx2d;
   if (camCv.width !== w || camCv.height !== h) { camCv.width = w; camCv.height = h; }
-  camCtx.drawImage(camVid, 0, 0, w, h);
-  const id = camCtx.getImageData(0, 0, w, h);
+  camCv.style.transform = cam.facing === "user" ? "scaleX(-1)" : "";
+  x.drawImage(camVid, 0, 0, w, h);
+  const id = x.getImageData(0, 0, w, h);
   if (!cam.buf || cam.buf.n !== n) cam.buf = { L: new Float32Array(n), A: new Float32Array(n), B: new Float32Array(n), Lb: new Float32Array(n), Ls: new Float32Array(n), T: new Float32Array(n), n };
-  const b = cam.buf;
+  const b = cam.buf, now = performance.now();
   toLab(id.data, n, b.L, b.A, b.B);
-  const now = performance.now();
-  if (now - cam.lastStats > 1000) {   // the scene changes slowly; re-measure it a few times a second
-    analyse({ L: b.L, A: b.A, B: b.B, n }); cam.lastStats = now;
-  }
+  if (now - cam.lastStats > 1000) { analyse({ L: b.L, A: b.A, B: b.B, n }); cam.lastStats = now; }
   b.Lb.set(b.L); blur2(b.Lb, b.T, w, h, radiusFor(Math.max(w, h)));
   const C = coeffs();
   if (C.e) { b.Ls.set(b.L); blur2(b.Ls, b.T, w, h, wideFor(Math.max(w, h))); }
   apply(b.L, b.A, b.B, b.Lb, b.Ls, 0, n, id.data, C, whole(id));
-  camCtx.putImageData(id, 0, 0);
+  x.putImageData(id, 0, 0);
 }
 function openCam() {
   if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $("camFile").click(); return; }
   $("cam").hidden = false; document.body.style.overflow = "hidden";
-  drawCamLooks(); camStart();
+  drawCamLooks(); syncHq(); camStart();
 }
 function closeCam() {
   camStop();
@@ -1164,27 +1257,24 @@ function useShot(img) {
   status("Photo taken" + (lk ? " with “" + lk.name + "”" : ref ? " with the current look" : "") + ". Keep editing, then tap Save full-size photo to keep it.");
   $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
-// Main button: the phone's own camera app (fast, full quality); the look is applied to the shot afterwards.
-$("camOpen").addEventListener("click", () => $("camFile").click());
-$("camLive").addEventListener("click", openCam);
+$("camOpen").addEventListener("click", openCam);
+$("camNative").addEventListener("click", () => { closeCam(); $("camFile").click(); });
+$("camHq").addEventListener("click", () => { cam.hq = !cam.hq; try { localStorage.setItem("lookmatch.camhq", cam.hq ? "1" : "0"); } catch (e) {} syncHq(); });
 $("camClose").addEventListener("click", closeCam);
 $("camFlip").addEventListener("click", () => { cam.facing = cam.facing === "user" ? "environment" : "user"; camStart(); });
 $("camShot").addEventListener("click", async () => {
   if (!cam.stream || cam.busy) return;
   cam.busy = true; $("camShot").disabled = true;
-  $("camChip").textContent = "Saving photo…"; $("camChip").hidden = false;
+  // Instant: the frame on screen right now. Full res: the camera's own still photo (slower to take).
+  const c = document.createElement("canvas"); c.width = camVid.videoWidth; c.height = camVid.videoHeight;
+  const x = c.getContext("2d");
+  if (cam.facing === "user") { x.translate(c.width, 0); x.scale(-1, 1); }
+  x.drawImage(camVid, 0, 0);
+  let img = c;
   try {
-    let img = null;
-    const track = cam.stream.getVideoTracks()[0];
-    // Full sensor resolution where the browser offers it (Chrome on Android); otherwise the video frame.
-    if (window.ImageCapture && cam.facing !== "user") {
-      try { const blob = await new ImageCapture(track).takePhoto(); img = await loadFile(blob); } catch (e) { img = null; }
-    }
-    if (!img) {
-      const c = document.createElement("canvas"); c.width = camVid.videoWidth; c.height = camVid.videoHeight;
-      const x = c.getContext("2d");
-      if (cam.facing === "user") { x.translate(c.width, 0); x.scale(-1, 1); }
-      x.drawImage(camVid, 0, 0); img = c;
+    if (cam.hq && window.ImageCapture && cam.facing !== "user") {
+      $("camChip").textContent = "Taking full-resolution photo…"; $("camChip").hidden = false;
+      try { img = await loadFile(await new ImageCapture(cam.stream.getVideoTracks()[0]).takePhoto()); } catch (e) { img = c; }
     }
     closeCam(); useShot(img);
   } catch (e) {
